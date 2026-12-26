@@ -1,0 +1,166 @@
+{
+ "test_2017_2019": {
+  "rows": 26077,
+  "model": {
+   "nMAE": 18.12,
+   "median_APE": 11.91,
+   "R2_within_crop": 0.711
+  },
+  "range_coverage": 85.7,
+  "median_range_width_pct": 68.7,
+  "last year": {
+   "nMAE": 20.4,
+   "median_APE": 12.47,
+   "R2_within_crop": 0.589
+  },
+  "average of last 3 records": {
+   "nMAE": 19.61,
+   "median_APE": 13.77,
+   "R2_within_crop": 0.667
+  },
+  "average of last 5 records": {
+   "nMAE": 20.26,
+   "median_APE": 14.76,
+   "R2_within_crop": 0.679
+  }
+ },
+ "by_crop": {
+  "Arhar/Tur": {
+   "n": 1199,
+   "typical_error_pct": 19.0
+  },
+  "Bajra": {
+   "n": 800,
+   "typical_error_pct": 14.6
+  },
+  "Banana": {
+   "n": 402,
+   "typical_error_pct": 5.8
+  },
+  "Barley": {
+   "n": 576,
+   "typical_error_pct": 9.2
+  },
+  "Dry chillies": {
+   "n": 783,
+   "typical_error_pct": 7.5
+  },
+  "Gram": {
+   "n": 1113,
+   "typical_error_pct": 14.6
+  },
+  "Groundnut": {
+   "n": 1376,
+   "typical_error_pct": 15.3
+  },
+  "Jowar": {
+   "n": 958,
+   "typical_error_pct": 21.1
+  },
+  "Maize": {
+   "n": 2436,
+   "typical_error_pct": 13.6
+  },
+  "Masoor": {
+   "n": 810,
+   "typical_error_pct": 12.6
+  },
+  "Moong(Green Gram)": {
+   "n": 1645,
+   "typical_error_pct": 15.8
+  },
+  "Onion": {
+   "n": 1143,
+   "typical_error_pct": 10.0
+  },
+  "Potato": {
+   "n": 1139,
+   "typical_error_pct": 7.2
+  },
+  "Ragi": {
+   "n": 425,
+   "typical_error_pct": 11.0
+  },
+  "Rapeseed &Mustard": {
+   "n": 1370,
+   "typical_error_pct": 11.6
+  },
+  "Rice": {
+   "n": 2659,
+   "typical_error_pct": 8.5
+  },
+  "Sesamum": {
+   "n": 1273,
+   "typical_error_pct": 17.6
+  },
+  "Small millets": {
+   "n": 505,
+   "typical_error_pct": 7.4
+  },
+  "Soyabean": {
+   "n": 528,
+   "typical_error_pct": 18.2
+  },
+  "Sugarcane": {
+   "n": 1113,
+   "typical_error_pct": 7.4
+  },
+  "Sunflower": {
+   "n": 347,
+   "typical_error_pct": 16.3
+  },
+  "Turmeric": {
+   "n": 372,
+   "typical_error_pct": 8.3
+  },
+  "Urad": {
+   "n": 1703,
+   "typical_error_pct": 13.6
+  },
+  "Wheat": {
+   "n": 1402,
+   "typical_error_pct": 7.3
+  }
+ },
+ "test_2023_24": {
+  "rows": 1987,
+  "model": {
+   "nMAE": 17.26,
+   "median_APE": 12.37,
+   "R2_within_crop": 0.563
+  },
+  "range_coverage": 80.8,
+  "last year": {
+   "nMAE": 21.03,
+   "median_APE": 15.59,
+   "R2_within_crop": 0.371
+  },
+  "average of last 3 records": {
+   "nMAE": 17.84,
+   "median_APE": 12.78,
+   "R2_within_crop": 0.585
+  },
+  "average of last 5 records": {
+   "nMAE": 18.04,
+   "median_APE": 13.78,
+   "R2_within_crop": 0.512
+  }
+ },
+ "importance_pct": {
+  "r_last": 28.0,
+  "hi": 24.9,
+  "State": 14.6,
+  "Crop": 7.4,
+  "cv": 7.1,
+  "r_vs_state": 6.9,
+  "r_state": 5.4,
+  "lo": 1.4,
+  "n": 1.2,
+  "r_m5": 0.8,
+  "r_med8": 0.7,
+  "Season": 0.5,
+  "r_m3": 0.5,
+  "trend": 0.4,
+  "gap": 0.2
+ }
+}

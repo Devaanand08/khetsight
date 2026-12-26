@@ -2,7 +2,7 @@
 
 Satellite-based agricultural monitoring, leaf disease detection and yield forecasting, in one web app. It runs on any phone, installs like an app, and the leaf check works offline. No login, server or API keys.
 
-**Live app:** `https://YOUR-USERNAME.github.io/YOUR-REPO/`
+**Live app:** `https://devaanand08.github.io/khetsight/`
 
 ![Leaf check and yield screens](docs/screens.png)
 
