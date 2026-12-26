@@ -1,0 +1,32 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import { hectares, inside, water, softmax, index, UNITS } from '../web/js/calc.js';
+const near = (a, b, t) => assert.ok(Math.abs(a - b) <= t, `${a} is not near ${b}`);
+
+test('a 100 m square is one hectare', () => { const d = 100 / 111195, c = Math.cos(10.8 * Math.PI / 180); near(hectares([[10.8, 79], [10.8 + d, 79], [10.8 + d, 79 + d / c], [10.8, 79 + d / c]]), 1, .002); });
+test('point in polygon', () => { const p = [[0, 0], [4, 0], [4, 4], [0, 4]]; assert.ok(inside(1, 1, p)); assert.ok(!inside(5, 1, p)); });
+test('1 t/ha is 10 q/ha and 4.05 q/acre', () => { assert.equal(UNITS.qh[1], 10); near(UNITS.qa[1], 4.047, .001); });
+test('water: dry spell reaches the limit on the right day', () => {
+  // limit = 100*0.6*0.5 = 30 mm; 5 mm a day; watered today
+  const r = water({ et0: Array(12).fill(5), rain: Array(12).fill(0), today: 2, daysSince: 0, kc: 1, soil: 100 });
+  assert.equal(r.limit, 30); assert.equal(r.now, 0); assert.equal(r.when, 6); });
+test('water: rain resets the store and missing values do not break it', () => {
+  const r = water({ et0: [5, 5, null, 5], rain: [0, 0, 50, 0], today: 3, daysSince: 3, kc: 1, soil: 100 }); assert.equal(r.now, 5); assert.equal(r.when, null); });
+test('water: overdue field says now', () => assert.equal(water({ et0: Array(20).fill(6), rain: Array(20).fill(0), today: 12, daysSince: 12, kc: 1.1, soil: 70 }).when, 0));
+test('softmax only shares among allowed classes', () => { const p = softmax([1, 9, 1], [true, false, true]); near(p[0], .5, 1e-9); assert.equal(p[1], 0); });
+test('guide search finds the right crop first', () => { const d = JSON.parse(fs.readFileSync('web/data/guides.json')); const s = index(d);
+  for (const [q, t] of [['seed rate for wheat', 'Wheat'], ['maize fertilizer', 'Maize'], ['ragi sowing time', 'Ragi'], ['mango malformation symptoms', 'mango']]) assert.match(d[s(q)[0].i][0], new RegExp(t)); });
+test('yield files are complete and ordered', () => { const ix = JSON.parse(fs.readFileSync('web/data/yield/index.json')); let n = 0;
+  for (const f of Object.values(ix)) for (const c of Object.values(JSON.parse(fs.readFileSync('web/data/yield/' + f)))) for (const s of Object.values(c)) for (const r of Object.values(s)) { n++; assert.ok(r.l > 0 && r.l <= r.p && r.p <= r.h); assert.equal(r.y.length, r.v.length); }
+  assert.ok(n > 9000); });
+test('every class has advice, and only healthy ones have none', () => { for (const d of Object.values(JSON.parse(fs.readFileSync('web/data/diseases.json')))) assert.ok(d.healthy || (d.signs && d.now.length && d.later.length)); });
+import { indices, wetness, stress, median } from '../web/js/calc.js';
+test('satellite indices match hand sums', () => { const v = indices(.04, .08, .05, .45, .2); near(v.ndvi, .8, 1e-9); near(v.ndwi, -.698, .001); near(v.ndmi, .3846, .001); near(v.evi, 2.5 * .4 / (.45 + .3 - .3 + 1), 1e-9); });
+test('open water has positive NDWI', () => assert.ok(indices(.06, .07, .05, .02, .01).ndwi > 0));
+test('radar wetness runs from this field dry to wet', () => { assert.equal(wetness([-14, -13, -12, -11, -10, -9, -8, -7, -14]), 0); assert.equal(wetness([-14, -13, -12, -11, -10, -9, -8, -7, -7]), 100); assert.equal(wetness([-9, -9]), null); });
+test('median ignores cloud gaps', () => assert.equal(median([NaN, 3, 1, 2, NaN]), 2));
+test('stress rules stay quiet for a normal field', () => { const f = { ndvi: .7, ndmi: .3 }; assert.deepEqual(stress({ now: f, before: f, around: f, heat: .3 }), []); assert.equal(stress({ now: { ndvi: .45, ndmi: .05 }, before: f, around: f, heat: 3 }).length, 4); });
+import { shrink } from '../web/js/calc.js';
+test('shrinking averages every pixel, also for uneven sizes', () => { const g = n => { const a = new Uint8ClampedArray(n * n * 4); for (let i = 0; i < n * n; i++) a[i * 4] = i % 2 ? 200 : 0; return a; };
+  near(shrink(g(4), 4, 4, 2)[0], 100, 1e-3); const f = new Uint8ClampedArray(7 * 5 * 4).fill(90); shrink(f, 7, 5, 3).forEach(v => near(v, 90, 1e-3)); });

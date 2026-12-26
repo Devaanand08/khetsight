@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>KhetSight</title>
+<meta name="description" content="Check a leaf for disease, estimate your crop yield and see your field from space. Free, no login.">
+<meta name="theme-color" content="#0b3f2c">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="stylesheet" href="vendor/leaflet.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <a class="brand" href="#leaf"><img src="icons/mark.png" alt="" width="46" height="34"><span>KhetSight</span></a>
+  <button id="install" class="quiet" hidden>Install app</button>
+</header>
+<nav aria-label="Main">
+  <a href="#leaf"><svg viewBox="0 0 24 24"><path d="M5 19C4 9 10 4 20 4c0 10-5 16-15 15Zm0 0L14 10"/></svg>Leaf</a>
+  <a href="#yield"><svg viewBox="0 0 24 24"><path d="M4 20h16M7 20v-6M12 20V9M17 20V4"/></svg>Yield</a>
+  <a href="#field"><svg viewBox="0 0 24 24"><path d="m4 8 7-4 9 4-2 11-11 1Z"/><path d="m8 6 3 13M4.500 13l14.500-1"/></svg>Field</a>
+  <a href="#guides"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.500"/><path d="m16 16 4.500 4.500"/></svg>Guides</a>
+  <a href="#help"><svg viewBox="0 0 24 24"><path d="M5 4h4l2 5-2.500 1.500a12 12 0 0 0 5 5L15 13l5 2v4c0 1-1 1-2 1C10 20 4 13 4 6c0-1 0-2 1-2Z"/></svg>Help</a>
+</nav>
+
+<main>
+<section id="leaf" class="view">
+  <div class="split">
+    <div>
+      <h1>What is wrong with this leaf?</h1>
+      <label class="shot" id="shot">
+        <span id="shothint"><svg viewBox="0 0 120 120" aria-hidden="true"><path d="M20 102C12 48 42 16 104 16c2 58-28 92-84 86Z"/><path class="v" d="M20 102 78 42M42 80V56M42 80h26M58 63V40M58 63h26"/></svg><b>Take or choose a photo</b>One leaf, close up, in daylight</span>
+        <input type="file" id="file" accept="image/*">
+      </label>
+      <div id="frame" hidden>
+        <canvas id="photo" width="448" height="448"></canvas>
+        <label for="zoom">Zoom in until one leaf fills the picture, then drag it into place</label>
+        <input type="range" id="zoom" min="1" max="5" step="0.05" value="1">
+        <button id="again" class="quiet">Choose another photo</button>
+      </div>
+    </div>
+    <div>
+      <label for="crop">Crop</label>
+      <select id="crop"></select>
+      <p class="note">Choosing the crop makes the answer much more accurate.</p>
+      <div id="leafout" aria-live="polite"></div>
+    </div>
+  </div>
+</section>
+
+<section id="yield" class="view">
+  <h1>How much should this crop yield?</h1>
+  <div class="row">
+    <div><label for="state">State</label><select id="state"></select></div>
+    <div><label for="district">District</label><select id="district"></select></div>
+    <div><label for="ycrop">Crop</label><select id="ycrop"></select></div>
+    <div><label for="season">Season</label><select id="season"></select></div>
+    <div><label for="unit">Show in</label><select id="unit"><option value="qa">quintals per acre</option><option value="qh">quintals per hectare</option><option value="th">tonnes per hectare</option></select></div>
+  </div>
+  <div id="yieldout" aria-live="polite"></div>
+</section>
+
+<section id="field" class="view">
+  <div class="split wide">
+    <div>
+      <h1>How is my field doing?</h1>
+      <form id="find" class="join"><input id="place" placeholder="Village or town" aria-label="Village or town"><button>Find</button></form>
+      <div id="map"></div>
+      <div id="layers"></div>
+      <div class="tools">
+        <button id="locate" class="quiet">Use my location</button>
+        <button id="undo" class="quiet">Undo corner</button>
+        <button id="clear" class="quiet">Clear field</button>
+      </div>
+      <p id="maphint" class="note">Zoom in and tap each corner of your field.</p>
+    </div>
+    <div>
+      <div class="row two">
+        <div><label for="stage">Crop stage</label><select id="stage"><option value="0.5">Just sown</option><option value="0.8">Growing leaves</option><option value="1.1" selected>Flowering or filling</option><option value="0.7">Ripening</option></select></div>
+        <div><label for="soil">Soil</label><select id="soil"><option value="70">Sandy</option><option value="140" selected>Loam</option><option value="170">Clay</option></select></div>
+        <div><label for="wet">Days since watered or soaked</label><input id="wet" type="number" min="0" max="30" value="5" inputmode="numeric"></div>
+        <div class="end"><button id="check" disabled>Check my field</button></div>
+      </div>
+      <div id="waterout" aria-live="polite"></div>
+      <div id="satout" aria-live="polite"></div>
+    </div>
+  </div>
+</section>
+
+<section id="guides" class="view">
+  <h1>Search the crop guides</h1>
+  <form id="ask" class="join"><input id="q" placeholder="Seed rate for wheat" aria-label="Your question"><button>Search</button></form>
+  <div id="suggest" class="tools"></div>
+  <div id="askout" aria-live="polite"></div>
+</section>
+
+<section id="help" class="view">
+  <h1>Talk to someone, or find support</h1>
+  <a class="call" href="tel:18001801551"><b>1800 180 1551</b>Kisan Call Centre, free call</a>
+  <div class="links" id="links"></div>
+  <h2>How far to trust this app</h2>
+  <div id="trust"></div>
+</section>
+</main>
+<noscript>This app needs JavaScript.</noscript>
+<script src="vendor/leaflet.js"></script>
+<script src="vendor/proj4.js"></script>
+<script src="vendor/geotiff.js"></script>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>

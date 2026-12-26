@@ -1,0 +1,114 @@
+# KhetSight
+
+Satellite-based agricultural monitoring, leaf disease detection and yield forecasting, in one web app. It runs on any phone, installs like an app, and the leaf check works offline. No login, server or API keys.
+
+**Live app:** `https://YOUR-USERNAME.github.io/YOUR-REPO/`
+
+![Leaf check and yield screens](docs/screens.png)
+
+## Satellite monitoring
+
+Draw a field and the app reads satellite data for it and the 1.5 km around it.
+
+| Layer | Source | What it shows |
+|---|---|---|
+| NDVI | Sentinel-2, 10 m | Plant greenness |
+| EVI | Sentinel-2, 10 m | Crop vigour in dense cover |
+| NDWI | Sentinel-2, 10 m | Open water, distance to the nearest, share of the area |
+| NDMI | Sentinel-2, 20 m | Water held in leaves |
+| Surface temperature | Landsat 8 and 9, 30 m | Hot, possibly dry ground |
+| Surface wetness | Sentinel-1 radar | Wet or dry against the field's own year; works through cloud |
+
+It also masks cloud, compares dates over 12 months, and lists possible stress signs using simple rules it can explain. The files are read directly from the public Copernicus and Landsat archives. `earth_engine/` holds the same layers as a Google Earth Engine server.
+
+## Results
+
+All numbers are on photos and years the models never trained on. The scripts in `ml/` write them to `web/model/leaf.json` and `web/data/yield_report.json`.
+
+### Leaf disease (44 classes, 15 crops, ConvNeXt-Tiny)
+
+| Held-out photos | Trained on lab and rice photos only | This model | This model, crop chosen |
+|---|---|---|---|
+| **Whole field photos (PlantDoc, 236)** | 39.8% | 74.6% | **81.8% ± 4.9** |
+| **Single leaves cut from them (460)** | 41.1% | 74.1% | **82.2% ± 4.9** |
+| Rice (765) | not measured | 94.5% | **94.5% ± 1.6** |
+| Lab (PlantVillage, 1,112) | 97.8% | 95.3% | 96.3% |
+
+- The right answer is in the top 3 for 93% of field photos.
+- When the app names an answer instead of "not sure", it is right 87% of the time on field photos and 89% on single leaves.
+- Three crops (blueberry, raspberry, soybean) have only a healthy class, so choosing the crop settles them. Without them the crop-chosen field score is 78.9%.
+- Running the same 236 photos through the real app in Chromium gave 82.6%.
+- The lab-only model scores 98% on lab photos and 40% in the field. That gap is why lab accuracy alone means little.
+
+### Crop yield (24 crops, 10,259 district forecasts)
+
+| Typical error (median) | 2017-19 test, 26,077 rows | 2023-24 test, 1,987 rows |
+|---|---|---|
+| **This model** | **11.9%** | **12.4%** |
+| Last year's yield | 12.5% | 15.6% |
+| Average of last 3 records | 13.8% | 12.8% |
+| Average of last 5 records | 14.8% | 13.8% |
+
+That is about 88% typical accuracy: half of all forecasts miss by 12% or less. The gain over simple averages is real but modest, and on 2023-24 it is small. The 80% range held the true value 80.8% of the time in 2023-24.
+
+An earlier version scored R² of about 0.6 with a random split. Splitting by district dropped it to about zero: rows from the same district sat in both train and test. This version tests only on later years. Rainfall was tried and left out because state-level rainfall did not improve the forecast.
+
+### Speed
+
+34 MB model. About 0.8 s per check in Chromium on a 2-core cloud machine. Phones not measured yet.
+
+## How it works
+
+```
+photo ──> ConvNeXt-Tiny (8-bit ONNX, in the browser) ──> disease, confidence, heat map, advice
+district + crop ──> forecasts made ahead of time by LightGBM ──> expected yield and range
+field outline ──> Sentinel-2, Landsat, Sentinel-1 ──> cloud check, six layers, stress signs
+              └─> Open-Meteo weather ──> FAO-56 style water balance ──> when to water
+question ──> BM25 search over crop guides ──> matching passages
+```
+
+| Choice | Why |
+|---|---|
+| Models run in the browser | Free to host, works offline, photos never leave the phone |
+| Yield forecasts computed ahead of time | Inputs change once a year, so a live server adds cost and nothing else |
+| Search, not a chatbot | A chatbot needs a secret key and can invent spray doses |
+| Duplicate photos grouped before splitting | Stops the same photo appearing in train and test |
+
+## Run it
+
+```
+cd web && python -m http.server 8000     # then open http://localhost:8000
+node --test tests/*.mjs                  # tests
+```
+
+Rebuild the models (about 3 hours on a 2-core CPU):
+
+```
+pip install -r ml/requirements.txt && sh ml/get_data.sh
+python ml/prepare_images.py data prepared && python ml/get_backbone.py convnext_tiny.pt
+python ml/train_disease.py prepared convnext_tiny.pt convnext_tiny model.pt 60000
+python ml/train_disease.py prepared convnext_tiny.pt convnext_tiny lab.pt 18000 lab
+python ml/export_disease.py prepared model.pt web/model lab.pt
+python ml/export_yield.py data ml/upag_2023_24.csv web/data
+```
+
+Optional Earth Engine server. It needs a Google Cloud project registered for Earth Engine and a service-account key kept out of git. Its requests are checked offline; it has not been run against a live account.
+
+```
+pip install -r earth_engine/requirements.txt && python tests/test_earth_engine.py
+cd earth_engine && SERVICE_ACCOUNT_JSON="$(cat key.json)" uvicorn main:app
+```
+
+## Limits
+
+- Disease photos cover mostly apple, maize, grape, potato, tomato, capsicum and rice. Cotton, wheat, millets and pulses are not covered.
+- The rice test photos come from the same collection as the training photos, so expect less in new fields.
+- It does not detect that a photo is not a leaf; it can only say "not sure".
+- Yield is a district average from records up to 2019, not a measurement of one field.
+- Stress signs and radar wetness are indicators, not measurements of disease or soil moisture.
+- Watering advice has not been checked against soil sensors and does not suit flooded paddy.
+- Disease advice was written from general agronomy knowledge and needs review by an agronomist.
+
+## Data
+
+PlantVillage (spMohanty/PlantVillage-Dataset), PlantDoc and its leaf boxes (CC BY 4.0), rice leaf set (CC BY 4.0, ai-agriculture-circuits-and-systems), Indian district crop statistics 1997-2020 (Kaggle copy of government data), UPAg 2023-24, Sentinel-1 and Sentinel-2 (Copernicus), Landsat (USGS), via Earth Search and Microsoft Planetary Computer, Open-Meteo, Esri imagery. Check each source's terms before any commercial use, Esri and Open-Meteo in particular.

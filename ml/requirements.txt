@@ -1,0 +1,9 @@
+numpy
+pandas
+lightgbm
+torch
+torchvision
+timm
+opencv-python-headless
+onnx
+onnxruntime

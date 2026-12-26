@@ -1,0 +1,120 @@
+{
+ "classes": [
+  "Apple___Apple_scab",
+  "Apple___Black_rot",
+  "Apple___Cedar_apple_rust",
+  "Apple___healthy",
+  "Blueberry___healthy",
+  "Cherry_(including_sour)___Powdery_mildew",
+  "Cherry_(including_sour)___healthy",
+  "Corn_(maize)___Cercospora_leaf_spot Gray_leaf_spot",
+  "Corn_(maize)___Common_rust_",
+  "Corn_(maize)___Northern_Leaf_Blight",
+  "Corn_(maize)___healthy",
+  "Grape___Black_rot",
+  "Grape___Esca_(Black_Measles)",
+  "Grape___Leaf_blight_(Isariopsis_Leaf_Spot)",
+  "Grape___healthy",
+  "Orange___Haunglongbing_(Citrus_greening)",
+  "Peach___Bacterial_spot",
+  "Peach___healthy",
+  "Pepper,_bell___Bacterial_spot",
+  "Pepper,_bell___healthy",
+  "Potato___Early_blight",
+  "Potato___Late_blight",
+  "Potato___healthy",
+  "Raspberry___healthy",
+  "Rice___Bacterial_leaf_blight",
+  "Rice___Brown_spot",
+  "Rice___Leaf_blast",
+  "Rice___Leaf_scald",
+  "Rice___Sheath_blight",
+  "Rice___healthy",
+  "Soybean___healthy",
+  "Squash___Powdery_mildew",
+  "Strawberry___Leaf_scorch",
+  "Strawberry___healthy",
+  "Tomato___Bacterial_spot",
+  "Tomato___Early_blight",
+  "Tomato___Late_blight",
+  "Tomato___Leaf_Mold",
+  "Tomato___Septoria_leaf_spot",
+  "Tomato___Spider_mites Two-spotted_spider_mite",
+  "Tomato___Target_Spot",
+  "Tomato___Tomato_Yellow_Leaf_Curl_Virus",
+  "Tomato___Tomato_mosaic_virus",
+  "Tomato___healthy"
+ ],
+ "parts": [
+  "leaf.onnx.0",
+  "leaf.onnx.1"
+ ],
+ "size": 256,
+ "temperature": 1.25,
+ "sure": 0.7,
+ "mb": 34.0,
+ "test": {
+  "field": {
+   "photos": 236,
+   "source_photos": 236,
+   "top1": 0.746,
+   "top3": 0.932,
+   "top1_crop_known": 0.818,
+   "plus_minus": 0.049,
+   "crop_known_excluding_single_class_crops": 0.789,
+   "macro_f1_crop_known": 0.809,
+   "says_sure": 0.799,
+   "right_when_sure": 0.871
+  },
+  "leaf": {
+   "photos": 460,
+   "source_photos": 236,
+   "top1": 0.741,
+   "top3": 0.926,
+   "top1_crop_known": 0.822,
+   "plus_minus": 0.049,
+   "crop_known_excluding_single_class_crops": 0.792,
+   "macro_f1_crop_known": 0.817,
+   "says_sure": 0.744,
+   "right_when_sure": 0.887
+  },
+  "rice": {
+   "photos": 765,
+   "source_photos": 749,
+   "top1": 0.945,
+   "top3": 0.991,
+   "top1_crop_known": 0.945,
+   "plus_minus": 0.016,
+   "crop_known_excluding_single_class_crops": 0.945,
+   "macro_f1_crop_known": 0.944,
+   "says_sure": 0.902,
+   "right_when_sure": 0.981
+  },
+  "lab": {
+   "photos": 1112,
+   "source_photos": 1112,
+   "top1": 0.953,
+   "top3": 0.994,
+   "top1_crop_known": 0.963,
+   "plus_minus": 0.011,
+   "crop_known_excluding_single_class_crops": 0.957,
+   "macro_f1_crop_known": 0.959,
+   "says_sure": 0.922,
+   "right_when_sure": 0.986
+  }
+ },
+ "trained_without_field_photos": {
+  "field": {
+   "top1": 0.398,
+   "top1_crop_known": 0.593
+  },
+  "leaf": {
+   "top1": 0.411,
+   "top1_crop_known": 0.589
+  },
+  "lab": {
+   "top1": 0.978,
+   "top1_crop_known": 0.981
+  }
+ }
+}
