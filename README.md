@@ -9,8 +9,11 @@ Satellite-based agricultural monitoring, leaf disease detection and yield foreca
 ## What a farmer can do
 
 - **Leaf:** take a photo. The app names the crop and the disease, and says what to do and how to prevent it. When it is unsure of the crop, it asks with one tap.
-- **Yield:** enter acres and see the usual harvest in quintals and bags, then compare your own.
-- **Field:** find the village, tap the field, and see whether to water and which part looks weak.
+- **Harvest:** enter acres and see the usual harvest in 50 kg bags, then compare your own.
+- **My field:** find the village, tap the field, and see whether to water and which part looks weak.
+- **Ask:** speak or type a question. A built-in helper answers from the app's own advice, offline. An optional AI helper (`helper/`) answers everything else.
+
+Every page is in English, Tamil and Hindi, has a dark mode, and can be read aloud with the phone's own voice.
 
 ## Satellite monitoring
 
@@ -120,6 +123,9 @@ cd earth_engine && SERVICE_ACCOUNT_JSON="$(cat key.json)" uvicorn main:app
 
 ## Limits
 
+- Tamil and Hindi were written by an AI and have not been checked by native speakers. All of it is in `web/data/words.json`, one line per sentence. District names stay in English.
+- Speaking needs Chrome or Safari and internet. Reading aloud needs a voice for that language on the phone.
+- The built-in helper matches words; it does not reason. The AI helper can be wrong. Its answers are labelled, and answers with spray doses are blocked.
 - Disease photos cover mostly apple, maize, grape, potato, tomato, capsicum and rice. Cotton, wheat, millets and pulses are not covered.
 - The rice test photos come from the same collection as the training photos, so expect less in new fields.
 - It checks the 10 crops with both healthy and diseased examples. For the other five it says it cannot check them.

@@ -57,10 +57,10 @@ export function wetness(db) {
 // Plain rules, so every warning can be explained.
 export function stress({ now, before, around, heat }) {
   const o = [];
-  if (before && now.ndvi < before.ndvi - .1) o.push('Greenness has dropped since the earlier pass. Normal if the crop is ripening or harvested.');
-  if (around && now.ndvi < around.ndvi - .12) o.push('The field is less green than the land around it.');
-  if (around && now.ndvi > .4 && now.ndmi < around.ndmi - .1) o.push('Leaves hold less water than the land around it.');
-  if (heat != null && heat > 1.5) o.push(`The surface is ${heat.toFixed(1)}°C hotter than the land around it, which can mean dry soil.`);
+  if (before && now.ndvi < before.ndvi - .1) o.push(['Greenness has dropped since the earlier picture. Normal if the crop is ripening or harvested.']);
+  if (around && now.ndvi < around.ndvi - .12) o.push(['The field is less green than the land around it.']);
+  if (around && now.ndvi > .4 && now.ndmi < around.ndmi - .1) o.push(['Leaves hold less water than the land around it.']);
+  if (heat != null && heat > 1.5) o.push(['The surface is {0}°C hotter than the land around it, which can mean dry soil.', heat.toFixed(1)]);
   return o;
 }
 
@@ -75,3 +75,6 @@ export function shrink(px, w, h, S) {
 
 // Adds up the disease scores of each crop: [[crop, share], ...], best first.
 export function nameCrop(p, crops) { const m = {}; p.forEach((v, i) => (m[crops[i]] = (m[crops[i]] || 0) + v)); return Object.entries(m).sort((a, b) => b[1] - a[1]); }
+
+// How to picture a number of bags with 1 to 12 little sacks.
+export function sacks(bags) { const each = [1, 2, 5, 10, 20, 50, 100, 200, 500, 1000, 2000, 5000].find(s => bags / s <= 12) || 1e4; return { each, count: Math.max(1, Math.round(bags / each)) }; }

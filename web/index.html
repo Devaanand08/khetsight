@@ -5,28 +5,35 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>KhetSight</title>
 <meta name="description" content="Check a leaf for disease, estimate your crop yield and see your field from space. Free, no login.">
-<meta name="theme-color" content="#0b3f2c">
+<meta name="theme-color" content="#ffffff">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <link rel="stylesheet" href="vendor/leaflet.css">
 <link rel="stylesheet" href="style.css">
+<script>/* set before the page draws, so dark mode never flashes white */
+let t; try { t = JSON.parse(localStorage.getItem('khetsight.theme')); } catch {} document.documentElement.dataset.theme = t || (matchMedia('(prefers-color-scheme:dark)').matches ? 'dark' : 'light');</script>
 </head>
 <body>
 <header>
-  <a class="brand" href="#leaf"><img src="icons/mark.png" alt="" width="46" height="34"><span>KhetSight</span></a>
-  <button id="install" class="quiet" hidden>Install app</button>
+  <a class="brand" href="#leaf" data-keep><img src="icons/mark.png" alt="" width="50" height="37"><span>KhetSight</span></a>
+  <div class="opts">
+    <div class="seg" data-keep><button data-lang="en">English</button><button data-lang="ta">தமிழ்</button><button data-lang="hi">हिन्दी</button></div>
+    <select id="lang" aria-label="Language"><option value="en" data-keep>English</option><option value="ta" data-keep>தமிழ்</option><option value="hi" data-keep>हिन्दी</option></select>
+    <button id="theme" aria-label="Dark or light mode"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="moon" d="M20 14.500A8.500 8.500 0 0 1 9.500 4 8.500 8.500 0 1 0 20 14.500Z"/><path class="sunny" d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8ZM12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.500 1.500M17.500 17.500 19 19M5 19l1.500-1.500M17.500 6.500 19 5"/></svg></button>
+  </div>
 </header>
 <nav aria-label="Main">
-  <a href="#leaf"><svg viewBox="0 0 24 24"><path d="M5 19C4 9 10 4 20 4c0 10-5 16-15 15Zm0 0L14 10"/></svg>Leaf</a>
-  <a href="#yield"><svg viewBox="0 0 24 24"><path d="M4 20h16M7 20v-6M12 20V9M17 20V4"/></svg>Yield</a>
-  <a href="#field"><svg viewBox="0 0 24 24"><path d="m4 8 7-4 9 4-2 11-11 1Z"/><path d="m8 6 3 13M4.500 13l14.500-1"/></svg>Field</a>
+  <a href="#leaf"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19C4 9 10 4 20 4c0 10-5 16-15 15Zm0 0L14 10"/></svg><span>Leaf</span></a>
+  <a href="#yield"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h16M7 20v-6M12 20V9M17 20V4"/></svg><span>Harvest</span></a>
+  <a href="#field"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4 8 7-4 9 4-2 11-11 1ZM8 6l3 13M4.500 13 19 12"/></svg><span>My field</span></a>
+  <a href="#ask"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6a3 3 0 0 1 6 0v5a3 3 0 0 1-6 0ZM5 11a7 7 0 0 0 14 0M12 18v3"/></svg><span>Ask</span></a>
 </nav>
 
 <main>
 <section id="leaf" class="view">
-  <h1>What is wrong with my leaf?</h1>
-  <div class="upload"><div><b>Take a photo of one leaf</b>The app finds the crop and the disease, then tells you what to do and how to prevent it.</div><button class="pick">Take or choose a photo</button></div>
+  <div class="hero"><div><h1>What is wrong with my leaf?</h1><p>Take a photo of one leaf. You get the disease, what to do now and how to prevent it.</p><button class="pick sunb"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h4l1.500-3h5L16 8h4v11H4ZM12 9.500a3.500 3.500 0 1 0 0 7 3.500 3.500 0 0 0 0-7Z"/></svg>Take or choose a photo</button></div><img src="img/hero.jpg" alt=""></div>
+  <button class="read quiet"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10v4h4l5 4V6l-5 4ZM16.500 9a4 4 0 0 1 0 6M19 6.500a8 8 0 0 1 0 11"/></svg><span class="off">Read this to me</span><span class="onn">Stop reading</span></button>
   <input type="file" id="file" accept="image/*" class="away" tabindex="-1" aria-label="Leaf photo">
   <div id="mine" class="split" hidden>
     <div id="frame">
@@ -35,7 +42,7 @@
       <input type="range" id="zoom" min="1" max="5" step="0.05" value="1">
       <button class="quiet pick">Choose another photo</button>
     </div>
-    <div id="leafout" aria-live="polite"></div>
+    <div id="leafout" aria-live="polite" data-read></div>
   </div>
   <h2 class="guide">Or look at the diseases of a crop</h2>
   <div id="crops" class="crops"></div>
@@ -43,7 +50,8 @@
 </section>
 
 <section id="yield" class="view">
-  <h1>How much should I harvest?</h1>
+  <h1>How much will I harvest?</h1>
+  <button class="read quiet"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10v4h4l5 4V6l-5 4ZM16.500 9a4 4 0 0 1 0 6M19 6.500a8 8 0 0 1 0 11"/></svg><span class="off">Read this to me</span><span class="onn">Stop reading</span></button>
   <div class="row">
     <div><label for="state">State</label><select id="state"></select></div>
     <div><label for="district">District</label><select id="district"></select></div>
@@ -56,6 +64,7 @@
 
 <section id="field" class="view">
   <h1>Is my field healthy? Does it need water?</h1>
+  <button class="read quiet"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10v4h4l5 4V6l-5 4ZM16.500 9a4 4 0 0 1 0 6M19 6.500a8 8 0 0 1 0 11"/></svg><span class="off">Read this to me</span><span class="onn">Stop reading</span></button>
   <div class="split wide">
     <div>
       <h2 class="step">1. Find your village</h2>
@@ -81,12 +90,26 @@
       </div>
       <button id="check" class="wideb">Check my field</button>
       <p id="what" class="note">You will see whether to water this week, how green the crop is from space, and which part of the field looks weak.</p>
-      <div id="waterout" aria-live="polite"></div>
-      <div id="satout" aria-live="polite"></div>
+      <div id="waterout" aria-live="polite" data-read></div>
+      <div id="satout" aria-live="polite" data-read></div>
     </div>
   </div>
 </section>
+
+<section id="ask" class="view">
+  <h1>Ask me anything about your crop</h1>
+  <div id="talk" aria-live="polite"></div>
+  <div id="ideas" class="tools"></div>
+  <form id="askform">
+    <select id="speech" aria-label="Language you speak" data-keep></select>
+    <button type="button" id="mic" aria-label="Tap and speak"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6a3 3 0 0 1 6 0v5a3 3 0 0 1-6 0ZM5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
+    <input id="q" autocomplete="off" maxlength="400" placeholder="Type your question" aria-label="Type your question">
+    <button id="send" aria-label="Send"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12 20 5l-5 15-3.500-6.500Z"/></svg></button>
+    <p id="micnote" class="note"></p>
+  </form>
+</section>
 <details id="about"><summary>How accurate is this?</summary><div id="trust"></div></details>
+<button id="install" class="quiet" hidden>Install app</button>
 </main>
 <noscript>This app needs JavaScript.</noscript>
 <script src="vendor/leaflet.js"></script>

@@ -3,6 +3,7 @@
 //   Landsat 8 and 9      surface temperature
 //   Sentinel-1 radar     surface wetness; works through cloud
 import { inside, indices, median, wetness, stress } from './calc.js';
+import { T, locale } from './lang.js';
 const PC = 'https://planetarycomputer.microsoft.com/api/', PAD = 1500;
 const GREEN = [[140, 74, 31], [217, 164, 65], [243, 224, 138], [127, 191, 90], [12, 107, 58]];
 const BLUE = [[150, 110, 70], [226, 208, 170], [190, 222, 226], [70, 150, 200], [12, 60, 140]];
@@ -17,9 +18,9 @@ export const LAYERS = {
 };
 const get = (o, k) => o.properties[k], date = f => get(f, 'datetime').slice(0, 10);
 const day = d => new Date(Date.now() - d * 864e5).toISOString().slice(0, 19) + 'Z';
-const say = s => new Date(s + 'T00:00').toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
+const say = s => new Date(s + 'T00:00').toLocaleDateString(locale(), { day: 'numeric', month: 'short', year: 'numeric' });
 const ago = s => Math.max(0, Math.round((Date.now() - new Date(s)) / 864e5));
-const agoText = s => (ago(s) === 0 ? 'today' : ago(s) === 1 ? 'yesterday' : ago(s) + ' days ago');
+const agoText = s => (ago(s) === 0 ? T('Seen from space today.') : ago(s) === 1 ? T('Seen from space yesterday.') : T('Seen from space {0} days ago.', ago(s)));
 
 const tokens = {};
 async function signed(h, col, url) {            // Planetary Computer hands out free, short-lived read tokens
@@ -79,14 +80,14 @@ async function radar(h, poly, bbox, alive) {
   return got.length ? { ...(area || {}), series: got, last: got.at(-1), pct: wetness(got.map(p => p.db)) } : null;
 }
 
-let over = null;
+let over = null, again = null; document.addEventListener('lang', () => again?.());
 export const clearLayer = () => { if (over) over.remove(); over = null; };
 export async function scan({ poly, map, h, out, bar, alive }) {
   const lats = poly.map(p => p[0]), lons = poly.map(p => p[1]), bbox = [Math.min(...lons), Math.min(...lats), Math.max(...lons), Math.max(...lats)];
   const st = { passes: [], area: {}, temp: null, radar: null, layer: 'ndvi', at: null, wait: new Set(['optical', 'heat', 'radar']), bad: new Set(), open: false };
   const draw = () => alive() && show(st);
   const openArea = async p => { st.at = p.date; draw(); if (!st.area[p.date]) { const a = await optical(p.f, poly, PAD).catch(e => (console.warn(e), null)); if (a) st.area[p.date] = a; } draw(); };
-  out.innerHTML = '<p class="busy">Looking for clear satellite passes over your field.</p>';
+  again = draw; out.innerHTML = `<p class="busy">${T('Looking for clear satellite pictures of your field.')}</p>`;
   const part = (name, job) => job().catch(e => { console.error(name, e); st.bad.add(name); }).finally(() => { st.wait.delete(name); draw(); });
   await Promise.all([
     part('optical', async () => {
@@ -113,25 +114,25 @@ export async function scan({ poly, map, h, out, bar, alive }) {
   }
   function show() {
     const p = st.passes[0], e = h.esc, l = LAYERS[st.layer], area = p && st.area[p.date], s = source();
-    if (!p && !st.temp && !st.radar) { out.innerHTML = st.wait.size ? '<p class="busy">Looking for clear satellite passes over your field.</p>' : st.bad.size ? '<p class="err">Satellite images could not load. Check your connection and press the button again.</p>' : '<p class="verdict unsure">No clear satellite pass was found for this field in the last year.</p>'; return; }
+    if (!p && !st.temp && !st.radar) { out.innerHTML = st.wait.size ? `<p class="busy">${T('Looking for clear satellite pictures of your field.')}</p>` : st.bad.size ? `<p class="err">${T('Satellite pictures could not load. Check your connection and press the button again.')}</p>` : `<p class="verdict unsure">${T('No clear satellite picture was found for this field in the last year.')}</p>`; return; }
     const old = p && st.passes.find(q => (new Date(p.date) - new Date(q.date)) / 864e5 >= 12), around = area && Object.fromEntries(['ndvi', 'ndmi'].map(k => [k, median(area.L[k])]));
     const signs = p ? stress({ now: p.field, before: old?.field, around, heat: st.temp && st.temp.field - st.temp.around }) : [];
     let water = ''; if (area) { const w = area.L.ndwi, { W, H, mask } = area.g; let n = 0, all = 0, best = Infinity, cx = 0, cy = 0, m = 0; mask.forEach((v, i) => { if (v) { cx += i % W; cy += i / W | 0; m++; } }); cx /= m; cy /= m;
       for (let i = 0; i < w.length; i++) if (w[i] === w[i]) { all++; if (w[i] > 0) { n++; if (w[i + 1] > 0 && w[i - 1] > 0 && w[i + W] > 0 && w[i - W] > 0) best = Math.min(best, Math.hypot(i % W - cx, (i / W | 0) - cy)); } }
-      water = best < Infinity ? `Nearest open water seen is about ${Math.round(best / 5) * 50} m away. Water covers ${(n / all * 100).toFixed(n / all < .1 ? 1 : 0)}% of the area shown.` : 'No open water was seen within about 1.5 km.'; }
-    const fig = [p && ['Greenness', p.field.ndvi.toFixed(2), `NDVI, ${say(p.date)}`], p && ['Crop strength', p.field.evi.toFixed(2), `EVI, ${say(p.date)}`], p && ['Leaf water', p.field.ndmi.toFixed(2), `NDMI, ${say(p.date)}`], p && ['Open water', p.field.ndwi.toFixed(2), 'NDWI; above 0 means standing water'],
-      st.temp && ['Surface heat', st.temp.field.toFixed(1) + '°C', `Landsat, ${say(st.temp.date)}, about 10:30 am`], st.radar?.pct != null && ['Surface wetness', Math.round(st.radar.pct) + '%', `Radar, ${say(st.radar.last.date)}. 0% is this field's driest in a year, 100% its wettest`]].filter(Boolean);
-    const waiting = [...st.wait].map(k => ({ optical: 'crop images', heat: 'temperature', radar: 'radar' })[k]);
+      water = best < Infinity ? T('The nearest open water seen is about {0} m away.', Math.round(best / 5) * 50) : T('No open water was seen within about 1.5 km.'); }
+    const fig = [p && [T('Greenness'), p.field.ndvi.toFixed(2), `NDVI, ${say(p.date)}`], p && [T('Crop strength'), p.field.evi.toFixed(2), `EVI, ${say(p.date)}`], p && [T('Leaf water'), p.field.ndmi.toFixed(2), `NDMI, ${say(p.date)}`], p && [T('Open water'), p.field.ndwi.toFixed(2), 'NDWI. ' + T('Above 0 means standing water.')],
+      st.temp && [T('Heat'), st.temp.field.toFixed(1) + '°C', `Landsat, ${say(st.temp.date)}`], st.radar?.pct != null && [T('Ground wetness'), Math.round(st.radar.pct) + '%', `${say(st.radar.last.date)}. ${T('0% is the driest this field was in a year, 100% the wettest.')}`]].filter(Boolean);
+    const waiting = [...st.wait].map(k => T({ optical: 'crop pictures', heat: 'heat', radar: 'ground wetness' }[k]));
     const v = p?.field.ndvi, wk = p ? (() => { const f = [...p.L.ndvi].filter((x, i) => p.g.mask[i] && x === x); return f.filter(x => x < v - .15).length / f.length; })() : 0;
-    const title = !p ? 'Cloud is hiding your field' : v < .2 ? 'Mostly bare soil' : v < .4 ? 'The crop cover is thin' : v < .6 ? 'The crop is fairly green' : 'The crop is thick and green';
-    out.innerHTML = `<div class="verdict ${signs.length || !p ? 'unsure' : ''}"><h2>${title}</h2><p>${p ? `Seen from space ${agoText(p.date)}${ago(p.date) > 20 ? ', the last day without cloud' : ''}. ${signs.length ? '' : 'Nothing looks wrong compared with the land around it.'}` : 'There was no clear picture in the last year.'}</p>${signs.length ? `<ul>${signs.map(t => `<li>${e(t)}</li>`).join('')}</ul>` : ''}</div>`
-      + (wk > .08 ? `<p><b>About ${Math.round(wk * 100)}% of the field is weaker than the rest.</b> Walk to the brown squares on the map first.</p>` : '') + (water ? `<p>${water}</p>` : '')
-      + (waiting.length ? `<p class="busy">Still reading: ${waiting.join(', ')}.</p>` : '') + (st.bad.size && !st.wait.size ? `<p class="note">Could not load: ${[...st.bad].map(k => ({ optical: 'crop images', heat: 'temperature', radar: 'radar' })[k]).join(', ')}.</p>` : '')
-      + `<details ${st.open ? 'open' : ''}><summary>All the numbers</summary><div class="figs">${fig.map(([a, b, c]) => `<div><b>${b}</b><span>${a}</span><small>${e(c)}</small></div>`).join('')}</div>${st.passes.length > 1 ? '<h3>The last 12 months</h3><svg class="line" role="img" aria-label="Greenness, vigour and open water over time"></svg>' : ''}<p class="note">These are simple comparisons, not a diagnosis. Radar wetness is affected by leaves and does not suit flooded paddy.</p></details>`;
+    const title = T(!p ? 'Cloud is hiding your field' : v < .2 ? 'Mostly bare soil' : v < .4 ? 'The crop cover is thin' : v < .6 ? 'The crop is fairly green' : 'The crop is thick and green');
+    out.innerHTML = `<div class="verdict ${signs.length || !p ? 'unsure' : ''}"><h2>${title}</h2><p>${p ? `${agoText(p.date)} ${ago(p.date) > 20 ? T('That was the last day without cloud.') : ''} ${signs.length ? '' : T('Nothing looks wrong compared with the land around it.')}` : T('There was no clear picture in the last year.')}</p>${signs.length ? `<ul>${signs.map(t => `<li>${e(T(...t))}</li>`).join('')}</ul>` : ''}</div>`
+      + (wk > .08 ? `<p><b>${T('About {0}% of the field is weaker than the rest.', Math.round(wk * 100))}</b> ${T('Walk to the brown squares on the map first.')}</p>` : '') + (water ? `<p>${water}</p>` : '')
+      + (waiting.length ? `<p class="busy">${T('Still reading: {0}.', waiting.join(', '))}</p>` : '') + (st.bad.size && !st.wait.size ? `<p class="note">${T('Could not load:')} ${[...st.bad].map(k => T({ optical: 'crop pictures', heat: 'heat', radar: 'ground wetness' }[k])).join(', ')}.</p>` : '')
+      + `<details ${st.open ? 'open' : ''}><summary>${T('All the numbers')}</summary><div class="figs">${fig.map(([a, b, c]) => `<div><b>${b}</b><span>${a}</span><small>${e(c)}</small></div>`).join('')}</div>${st.passes.length > 1 ? `<h3>${T('The last 12 months')}</h3><svg class="line" role="img" aria-label="${T('The last 12 months')}"></svg>` : ''}<p class="note">${T('These are simple comparisons, not a diagnosis. Ground wetness is affected by leaves and does not suit flooded paddy.')}</p></details>`;
     const det = out.querySelector('details'), ln = () => { const g = det.querySelector('.line'); if (det.open && g) line(g, st.passes); }; det.ontoggle = () => { st.open = det.open; ln(); };
-    bar.innerHTML = `<p class="note">Colours on the map show:</p><div class="tools">${Object.entries(LAYERS).filter(([k]) => (k === 'temp' ? st.temp : k === 'radar' ? st.radar?.L : p)).map(([k, v]) => `<button class="${k === st.layer ? '' : 'quiet'}" data-l="${k}">${v.name}</button>`).join('')}</div>`
-      + `<div class="ramp" style="background:linear-gradient(90deg,${l.ramp.map(c => `rgb(${c})`)})"></div><div class="ends"><span>${l.ends[0]}</span><span>${l.tech}${s ? ', ' + say(s.date) : ''}</span><span>${l.ends[1]}</span></div>`
-      + (st.passes.length > 1 ? `<label for="when">Compare dates</label><select id="when">${st.passes.map(q => `<option value="${q.date}" ${q.date === st.at ? 'selected' : ''}>${say(q.date)}</option>`).join('')}</select>` : '');
+    bar.innerHTML = `<p class="note">${T('Colours on the map show:')}</p><div class="tools">${Object.entries(LAYERS).filter(([k]) => (k === 'temp' ? st.temp : k === 'radar' ? st.radar?.L : p)).map(([k, v]) => `<button class="${k === st.layer ? '' : 'quiet'}" data-l="${k}">${T(v.name)}</button>`).join('')}</div>`
+      + `<div class="ramp" style="background:linear-gradient(90deg,${l.ramp.map(c => `rgb(${c})`)})"></div><div class="ends"><span>${T(l.ends[0])}</span><span>${l.tech}${s ? ', ' + say(s.date) : ''}</span><span>${T(l.ends[1])}</span></div>`
+      + (st.passes.length > 1 ? `<label for="when">${T('Compare dates')}</label><select id="when">${st.passes.map(q => `<option value="${q.date}" ${q.date === st.at ? 'selected' : ''}>${say(q.date)}</option>`).join('')}</select>` : '');
     bar.querySelectorAll('[data-l]').forEach(b => (b.onclick = () => { st.layer = b.dataset.l; show(); }));
     const sel = bar.querySelector('#when'); if (sel) sel.onchange = () => { if (['temp', 'radar'].includes(st.layer)) st.layer = 'ndvi'; openArea(st.passes.find(q => q.date === sel.value)); };
     ln(); paint();
@@ -139,9 +140,9 @@ export async function scan({ poly, map, h, out, bar, alive }) {
 }
 function line(svg, passes) {
   const W = svg.clientWidth || 340, H = 200, a = [...passes].reverse(), T = a.map(p => +new Date(p.date)), X = t => 34 + (t - T[0]) / (T.at(-1) - T[0]) * (W - 100), Y = v => H - 24 - (Math.max(-.8, Math.min(1, v)) + .8) / 1.8 * (H - 36);
-  const S = [['ndvi', '#0c6b3a', 'NDVI'], ['evi', '#c98a00', 'EVI'], ['ndwi', '#1f6fb0', 'NDWI']]; svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+  const S = [['ndvi', 'var(--c1)', 'NDVI'], ['evi', 'var(--c2)', 'EVI'], ['ndwi', 'var(--c3)', 'NDWI']]; svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
   const ends = S.map(([k, c, n]) => ({ c, n, y: Y(a.at(-1).field[k]) })).sort((p, q) => p.y - q.y); ends.forEach((q, i) => { if (i) q.y = Math.max(q.y, ends[i - 1].y + 17); });
-  svg.innerHTML = [-.5, 0, .5, 1].map(v => `<line x1="34" x2="${W - 66}" y1="${Y(v)}" y2="${Y(v)}" stroke="#c9d8cd"/><text x="28" y="${Y(v) + 5}" text-anchor="end">${v}</text>`).join('')
+  svg.innerHTML = [-.5, 0, .5, 1].map(v => `<line x1="34" x2="${W - 66}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="28" y="${Y(v) + 5}" text-anchor="end">${v}</text>`).join('')
     + S.map(([k, c]) => `<path d="M${a.map((p, i) => `${X(T[i])} ${Y(p.field[k])}`).join('L')}" fill="none" stroke="${c}" stroke-width="2.5"/>${a.map((p, i) => `<circle cx="${X(T[i])}" cy="${Y(p.field[k])}" r="3.5" fill="${c}"><title>${say(p.date)}: ${p.field[k].toFixed(2)}</title></circle>`).join('')}`).join('')
     + ends.map(q => `<text x="${W - 58}" y="${q.y + 5}" fill="${q.c}" font-weight="650">${q.n}</text>`).join('') + `<text x="34" y="${H - 4}">${say(a[0].date)}</text><text x="${W - 66}" y="${H - 4}" text-anchor="end">${say(a.at(-1).date)}</text>`;
 }
