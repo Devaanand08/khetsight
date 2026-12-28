@@ -79,5 +79,5 @@ summary{cursor:pointer;font-weight:600;color:#0a6b46;padding:10px 0}.pair{displa
 .scale b{display:block;font-size:26px}.dark{background:var(--deep);border-radius:12px;padding:12px;margin:10px 0}
 #about{max-width:1180px;margin:20px auto 0;border-top:1px solid var(--line)}
 @media(max-width:899px){#field .split{gap:8px}}
-.verdict.bad a{color:#fff}#mine:not([hidden])~#book .upload{display:none}
+.verdict.bad a{color:#fff}#leaf:has(#mine:not([hidden]))>.upload{display:none}.found{font-size:20px;margin:0}.guide{margin-top:34px}#leafout .crops{margin:14px 0}#leafout .crops button{font-size:16px}#leafout details{margin-bottom:6px}#leafout .pair+details{margin-top:-8px}
 @media(max-width:600px){.book{grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 12px}.book h3{font-size:18px}.book p,.book ul{font-size:16px}.book ul{padding-left:16px}.crops{grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}.crops button{font-size:14px;padding-inline:2px}.crops img,.crops i{width:52px;height:52px}#mine{margin-bottom:26px}}

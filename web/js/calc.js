@@ -72,3 +72,6 @@ export function shrink(px, w, h, S) {
   for (let j = 0; j < S; j++) for (const [k, q] of Y[j]) for (let i = 0; i < S * 3; i++) out[j * S * 3 + i] += row[k * S * 3 + i] * q * fy;
   return out;
 }
+
+// Adds up the disease scores of each crop: [[crop, share], ...], best first.
+export function nameCrop(p, crops) { const m = {}; p.forEach((v, i) => (m[crops[i]] = (m[crops[i]] || 0) + v)); return Object.entries(m).sort((a, b) => b[1] - a[1]); }

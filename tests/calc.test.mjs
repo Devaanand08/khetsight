@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { hectares, inside, water, softmax, square, expected } from '../web/js/calc.js';
+import { hectares, inside, water, softmax, nameCrop, square, expected } from '../web/js/calc.js';
 const near = (a, b, t) => assert.ok(Math.abs(a - b) <= t, `${a} is not near ${b}`);
 
 test('a 100 m square is one hectare', () => { const d = 100 / 111195, c = Math.cos(10.8 * Math.PI / 180); near(hectares([[10.8, 79], [10.8 + d, 79], [10.8 + d, 79 + d / c], [10.8, 79 + d / c]]), 1, .002); });
@@ -30,3 +30,5 @@ test('stress rules stay quiet for a normal field', () => { const f = { ndvi: .7,
 import { shrink } from '../web/js/calc.js';
 test('shrinking averages every pixel, also for uneven sizes', () => { const g = n => { const a = new Uint8ClampedArray(n * n * 4); for (let i = 0; i < n * n; i++) a[i * 4] = i % 2 ? 200 : 0; return a; };
   near(shrink(g(4), 4, 4, 2)[0], 100, 1e-3); const f = new Uint8ClampedArray(7 * 5 * 4).fill(90); shrink(f, 7, 5, 3).forEach(v => near(v, 90, 1e-3)); });
+test('the crop is named by adding up its disease scores', () => { const g = nameCrop([.3, .3, .4], ['Rice', 'Rice', 'Maize']); assert.equal(g[0][0], 'Rice'); near(g[0][1], .6, 1e-9); });
+test('every disease has steps to act on and at least three to prevent it', () => { for (const d of Object.values(JSON.parse(fs.readFileSync('web/data/diseases.json')))) if (!d.healthy) assert.ok(d.now.length && d.later.length > 2, d.name); });

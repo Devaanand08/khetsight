@@ -8,7 +8,7 @@ Satellite-based agricultural monitoring, leaf disease detection and yield foreca
 
 ## What a farmer can do
 
-- **Leaf:** pick a crop, compare with pictures of its healthy and diseased leaves, then check a photo.
+- **Leaf:** take a photo. The app names the crop and the disease, and says what to do and how to prevent it. When it is unsure of the crop, it asks with one tap.
 - **Yield:** enter acres and see the usual harvest in quintals and bags, then compare your own.
 - **Field:** find the village, tap the field, and see whether to water and which part looks weak.
 
@@ -45,6 +45,18 @@ All numbers are on photos and years the models never trained on. The scripts in 
 - Three crops (blueberry, raspberry, soybean) have only a healthy class, so choosing the crop settles them. Without them the crop-chosen field score is 78.9%.
 - Running the same 236 photos through the real app in Chromium gave 82.6%.
 - The lab-only model scores 98% on lab photos and 40% in the field. That gap is why lab accuracy alone means little.
+
+### Naming the crop from the photo
+
+The app adds up the disease scores of each crop. It names the crop only above a cut-off chosen on validation photos and on photos of crops it never learned. Below it, the farmer picks.
+
+| Held-out photos | Named by itself | Right when named | Disease right, farmer picks when asked |
+|---|---|---|---|
+| Whole field photos (236) | 84% | 96% | 79% |
+| Single leaves (300) | 80% | 95% | 81% |
+| Rice (300) | 99% | 100% | 94% |
+
+On 900 photos of six crops it never learned (bean, tea, java plum, chilli, papaya, black gram), it wrongly named a known crop 16% of the time. Those photos helped choose the cut-off, so expect a little worse. Chilli is the main mistake: it looks like capsicum. Reproduce with `ml/test_crop.py`.
 
 ### Crop yield (24 crops, 10,259 district forecasts)
 
@@ -95,6 +107,7 @@ python ml/prepare_images.py data prepared && python ml/get_backbone.py convnext_
 python ml/train_disease.py prepared convnext_tiny.pt convnext_tiny model.pt 60000
 python ml/train_disease.py prepared convnext_tiny.pt convnext_tiny lab.pt 18000 lab
 python ml/export_disease.py prepared model.pt web/model lab.pt
+python ml/test_crop.py prepared web/model data/unk     # cut-off for naming the crop; needs opencv
 python ml/export_yield.py data ml/upag_2023_24.csv web/data
 ```
 
@@ -109,8 +122,8 @@ cd earth_engine && SERVICE_ACCOUNT_JSON="$(cat key.json)" uvicorn main:app
 
 - Disease photos cover mostly apple, maize, grape, potato, tomato, capsicum and rice. Cotton, wheat, millets and pulses are not covered.
 - The rice test photos come from the same collection as the training photos, so expect less in new fields.
-- The picker shows the 10 crops with both healthy and diseased examples; the other classes are only used when the crop is not chosen.
-- It does not detect that a photo is not a leaf; it can only say "not sure".
+- It checks the 10 crops with both healthy and diseased examples. For the other five it says it cannot check them.
+- A photo of an unknown crop, or of something that is not a leaf, can still get a wrong answer. The crop name is always shown so the farmer can correct it.
 - Yield is a district average from records up to 2019, not a measurement of one field.
 - Stress signs and radar wetness are indicators, not measurements of disease or soil moisture.
 - Watering advice has not been checked against soil sensors and does not suit flooded paddy.
@@ -120,4 +133,4 @@ cd earth_engine && SERVICE_ACCOUNT_JSON="$(cat key.json)" uvicorn main:app
 
 Example leaf pictures in `web/img` come from PlantVillage and the rice leaf set below. Village search uses Esri and Open-Meteo.
 
-PlantVillage (spMohanty/PlantVillage-Dataset), PlantDoc and its leaf boxes (CC BY 4.0), rice leaf set (CC BY 4.0, ai-agriculture-circuits-and-systems), Indian district crop statistics 1997-2020 (Kaggle copy of government data), UPAg 2023-24, Sentinel-1 and Sentinel-2 (Copernicus), Landsat (USGS), via Earth Search and Microsoft Planetary Computer, Open-Meteo, Esri imagery. Check each source's terms before any commercial use, Esri and Open-Meteo in particular.
+PlantVillage (spMohanty/PlantVillage-Dataset), PlantDoc and its leaf boxes (CC BY 4.0), rice leaf set and the six unknown-crop test sets (CC BY 4.0, ai-agriculture-circuits-and-systems), Indian district crop statistics 1997-2020 (Kaggle copy of government data), UPAg 2023-24, Sentinel-1 and Sentinel-2 (Copernicus), Landsat (USGS), via Earth Search and Microsoft Planetary Computer, Open-Meteo, Esri imagery. Check each source's terms before any commercial use, Esri and Open-Meteo in particular.

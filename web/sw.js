@@ -1,5 +1,5 @@
 // Pages and data: newest copy when online, saved copy when offline. Large files that never change: saved copy first.
-const V = 'khetsight-2';
+const V = 'khetsight-3';
 const SHELL = ['./', 'style.css', 'manifest.webmanifest', 'js/app.js', 'js/calc.js', 'js/leaf.js', 'js/yield.js', 'js/field.js', 'js/satellite.js', 'data/diseases.json', 'data/yield/index.json', 'data/yield_report.json', 'model/leaf.json',
   'vendor/leaflet.js', 'vendor/leaflet.css', 'vendor/proj4.js', 'vendor/geotiff.js', 'vendor/anek-latin-latin-wght-normal.woff2', 'icons/mark.png', 'icons/icon-192.png'];
 addEventListener('install', e => e.waitUntil(caches.open(V).then(c => c.addAll(SHELL.map(u => new Request(u, { cache: 'reload' })))).then(() => skipWaiting())));

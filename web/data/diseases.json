@@ -9,8 +9,9 @@
 "Keep leaves dry: water at the base, not overhead."
 ],
 "later": [
-"Clear fallen leaves in autumn; the fungus survives in them.",
-"Prune for airflow and choose scab-resistant varieties when replanting."
+"Clear or bury fallen leaves; the fungus survives in them.",
+"Prune so air and sun reach the leaves.",
+"Choose scab-resistant varieties when replanting."
 ],
 "img": "apple-apple-scab.jpg"
 },
@@ -24,7 +25,9 @@
 "Remove shrivelled fruit from the tree and ground."
 ],
 "later": [
-"Avoid bark wounds and keep trees unstressed with steady watering."
+"Cut out dead wood every winter and burn or remove it.",
+"Remove dried fruit from the tree and the ground.",
+"Avoid wounds on the bark, and water steadily."
 ],
 "img": "apple-black-rot.jpg"
 },
@@ -37,8 +40,9 @@
 "Remove heavily spotted leaves."
 ],
 "later": [
-"Remove nearby juniper or cedar hosts where possible.",
-"Plant rust-resistant varieties."
+"Remove juniper or cedar trees close by, where possible.",
+"Plant rust-resistant varieties.",
+"Look for orange spots early in the season."
 ],
 "img": "apple-cedar-apple-rust.jpg"
 },
@@ -62,8 +66,9 @@
 "Prune out the worst shoots and destroy them."
 ],
 "later": [
-"Open the canopy for light and air.",
-"Avoid too much nitrogen, which makes soft growth."
+"Prune for light and air.",
+"Avoid too much nitrogen, which makes soft growth.",
+"Water the soil, not the leaves."
 ],
 "img": "cherry-powdery-mildew.jpg"
 },
@@ -83,8 +88,9 @@
 "Ask your extension officer whether treatment is worthwhile at this stage."
 ],
 "later": [
-"Rotate away from maize for a season.",
-"Bury or remove crop residue and use tolerant hybrids."
+"Grow another crop in this field for one or two seasons.",
+"Bury or remove old maize stalks and leaves.",
+"Choose resistant hybrids."
 ],
 "img": "maize-grey-leaf-spot.jpg"
 },
@@ -97,7 +103,9 @@
 "Watch upper leaves for a week; light rust on lower leaves often needs no action."
 ],
 "later": [
-"Use resistant hybrids and sow on time."
+"Choose resistant hybrids.",
+"Sow on time; late crops suffer more.",
+"Check the leaves every week as the crop grows."
 ],
 "img": "maize-common-rust.jpg"
 },
@@ -111,7 +119,9 @@
 "Get local advice quickly if it is spreading before tasselling."
 ],
 "later": [
-"Rotate crops, bury residue and use resistant hybrids."
+"Grow another crop in this field next season.",
+"Bury or remove old maize stalks and leaves.",
+"Choose resistant hybrids."
 ],
 "img": "maize-northern-leaf-blight.jpg"
 },
@@ -130,7 +140,9 @@
 "Remove mummified berries and infected leaves."
 ],
 "later": [
-"Prune for airflow and keep the ground under vines clean."
+"Remove dried berries from the vines and the ground.",
+"Prune for air so leaves dry quickly.",
+"Keep the ground under the vines clean."
 ],
 "img": "grape-black-rot.jpg"
 },
@@ -143,8 +155,9 @@
 "Mark affected vines and prune them last, with clean tools."
 ],
 "later": [
-"Protect large pruning wounds.",
-"Remove vines that keep declining."
+"Prune in dry weather, and clean tools between vines.",
+"Protect large pruning cuts.",
+"Remove dead vines and old wood from the vineyard."
 ],
 "img": "grape-esca-black-measles.jpg"
 },
@@ -157,7 +170,9 @@
 "Remove affected leaves and improve airflow."
 ],
 "later": [
-"Clear fallen leaves after harvest."
+"Clear fallen leaves after harvest.",
+"Prune for air so leaves dry quickly.",
+"Avoid wetting the leaves when you water."
 ],
 "img": "grape-leaf-blight.jpg"
 },
@@ -177,8 +192,9 @@
 "Report it. There is no cure and infected trees spread it."
 ],
 "later": [
-"Control psyllids across the area with neighbours.",
-"Plant only certified disease-free saplings."
+"Plant only certified disease-free saplings.",
+"Control psyllid insects together with your neighbours.",
+"Remove infected trees so they do not spread it."
 ]
 },
 "Peach___Bacterial_spot": {
@@ -190,8 +206,9 @@
 "Avoid working in the orchard while leaves are wet."
 ],
 "later": [
-"Use tolerant varieties and balanced nitrogen.",
-"Shelter trees from wind-blown sand."
+"Choose tolerant varieties.",
+"Do not overfeed with nitrogen.",
+"Shelter the trees from wind-blown sand."
 ],
 "img": "peach-bacterial-spot.jpg"
 },
@@ -211,8 +228,9 @@
 "Stop overhead watering and stay out of wet plants."
 ],
 "later": [
-"Use clean seed and seedlings.",
-"Rotate away from capsicum, chilli and tomato for 2 to 3 years."
+"Use clean seed and healthy seedlings.",
+"Keep capsicum, chilli and tomato out of this field for 2 to 3 years.",
+"Water at the base, and stay out of wet plants."
 ],
 "img": "capsicum-bacterial-spot.jpg"
 },
@@ -232,8 +250,10 @@
 "Keep watering and feeding even; stressed plants suffer more."
 ],
 "later": [
-"Rotate for 2 to 3 years away from potato and tomato.",
-"Use healthy seed tubers."
+"Keep potato and tomato out of this field for 2 to 3 years.",
+"Plant healthy seed tubers.",
+"Feed and water evenly; weak plants get it first.",
+"Clear old plants after harvest."
 ],
 "img": "potato-early-blight.jpg"
 },
@@ -249,8 +269,10 @@
 "Destroy affected plants away from the field; do not compost them."
 ],
 "later": [
-"Use certified seed tubers and resistant varieties.",
-"Cover tubers well with soil."
+"Plant certified seed tubers and resistant varieties.",
+"Cover the tubers well with soil.",
+"Destroy leftover potatoes and plants that grow by themselves.",
+"In cool, wet weather, check the field often."
 ],
 "img": "potato-late-blight.jpg"
 },
@@ -277,8 +299,10 @@
 "Do not let water flow from this field into others."
 ],
 "later": [
-"Use resistant varieties and clean seed.",
-"Split nitrogen into smaller doses."
+"Choose resistant varieties and clean seed.",
+"Give nitrogen in small, split doses.",
+"Clear weeds, stubble and self-grown rice.",
+"Keep the field well drained."
 ],
 "img": "rice-bacterial-leaf-blight.jpg"
 },
@@ -292,7 +316,8 @@
 ],
 "later": [
 "Test your soil and correct shortages.",
-"Use healthy, treated seed."
+"Use healthy, treated seed.",
+"Do not let the crop run short of water."
 ],
 "img": "rice-brown-spot.jpg"
 },
@@ -308,8 +333,11 @@
 "Ask your extension officer about treatment, especially before flowering."
 ],
 "later": [
-"Use resistant varieties.",
-"Avoid heavy single doses of nitrogen."
+"Choose resistant varieties.",
+"Give nitrogen in small, split doses.",
+"Do not plant too close together.",
+"Do not let the field dry out.",
+"Destroy infected straw and stubble."
 ],
 "img": "rice-leaf-blast.jpg"
 },
@@ -322,7 +350,9 @@
 "Avoid extra nitrogen and watch new leaves."
 ],
 "later": [
-"Use clean seed, wider spacing and split nitrogen doses."
+"Use clean seed.",
+"Leave wider spacing.",
+"Give nitrogen in small, split doses."
 ],
 "img": "rice-leaf-scald.jpg"
 },
@@ -336,8 +366,9 @@
 "Hold back nitrogen and get local advice if it is climbing."
 ],
 "later": [
-"Use wider spacing.",
-"Remove weeds and old stubble that carry the fungus."
+"Leave wider spacing between plants.",
+"Give nitrogen in small, split doses.",
+"Remove weeds and plough in old stubble; both carry the fungus."
 ],
 "img": "rice-sheath-blight.jpg"
 },
@@ -362,7 +393,9 @@
 "Give plants more light and air."
 ],
 "later": [
-"Choose tolerant varieties and avoid crowding."
+"Choose tolerant varieties.",
+"Do not crowd the plants.",
+"Clear old vines after harvest."
 ]
 },
 "Strawberry___Leaf_scorch": {
@@ -374,7 +407,9 @@
 "Remove affected leaves and keep leaves dry when watering."
 ],
 "later": [
-"Renew old beds and use clean planting material."
+"Use clean planting material.",
+"Renew old beds.",
+"Clear old leaves after harvest, and keep leaves dry when watering."
 ],
 "img": "strawberry-leaf-scorch.jpg"
 },
@@ -394,7 +429,9 @@
 "Remove badly affected plants and stop overhead watering."
 ],
 "later": [
-"Use clean seed and rotate for 2 to 3 years."
+"Use clean seed and healthy seedlings.",
+"Keep tomato, chilli and capsicum out of this field for 2 to 3 years.",
+"Water at the base, and stay out of wet plants."
 ],
 "img": "tomato-bacterial-spot.jpg"
 },
@@ -408,7 +445,10 @@
 "Mulch to stop soil splashing onto leaves."
 ],
 "later": [
-"Stake plants, space them out and rotate crops."
+"Keep tomato and potato out of this field for 3 years.",
+"Stake the plants and leave space for air.",
+"Mulch the soil, and water at the base.",
+"Clear old plants after harvest."
 ],
 "img": "tomato-early-blight.jpg"
 },
@@ -425,7 +465,9 @@
 ],
 "later": [
 "Do not plant tomatoes beside potatoes.",
-"Use resistant varieties and wide spacing."
+"Choose resistant varieties and leave wide spacing.",
+"Water at the base so leaves stay dry.",
+"In cool, wet weather, check the plants often."
 ],
 "img": "tomato-late-blight.jpg"
 },
@@ -438,7 +480,9 @@
 "Lower the humidity: ventilate, prune and water at the base."
 ],
 "later": [
-"Use resistant varieties, mainly in polyhouses."
+"Choose resistant varieties, mainly in polyhouses.",
+"Keep air moving: open vents, prune and space plants.",
+"Clear old plants after harvest."
 ],
 "img": "tomato-leaf-mould.jpg"
 },
@@ -451,7 +495,9 @@
 "Remove spotted lower leaves and mulch the soil."
 ],
 "later": [
-"Clear plant debris and rotate crops."
+"Keep tomato and potato out of this field for 3 years.",
+"Clear old plants after harvest.",
+"Mulch the soil, and water at the base."
 ],
 "img": "tomato-septoria-leaf-spot.jpg"
 },
@@ -466,7 +512,8 @@
 ],
 "later": [
 "Keep plants watered in hot, dry spells.",
-"Avoid sprays that kill the insects that eat mites."
+"Avoid sprays that kill the insects that eat mites.",
+"Look under the leaves every week in dry weather."
 ],
 "img": "tomato-spider-mites.jpg"
 },
@@ -479,7 +526,9 @@
 "Remove affected leaves and improve airflow."
 ],
 "later": [
-"Rotate crops and clear old debris."
+"Clear old plants after harvest.",
+"Grow a different crop here next season.",
+"Leave space for air, and water at the base."
 ],
 "img": "tomato-target-spot.jpg"
 },
@@ -495,7 +544,8 @@
 ],
 "later": [
 "Raise seedlings under insect netting.",
-"Choose resistant varieties."
+"Choose resistant varieties.",
+"Clear weeds around the field, where whiteflies live."
 ],
 "img": "tomato-yellow-leaf-curl-virus.jpg"
 },
@@ -509,7 +559,9 @@
 "Wash hands and tools, and avoid handling tobacco before touching plants."
 ],
 "later": [
-"Use certified seed and resistant varieties."
+"Use certified seed and resistant varieties.",
+"Wash hands and tools before touching plants.",
+"Remove old plants and roots after harvest."
 ],
 "img": "tomato-mosaic-virus.jpg"
 },

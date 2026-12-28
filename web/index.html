@@ -26,8 +26,7 @@
 <main>
 <section id="leaf" class="view">
   <h1>What is wrong with my leaf?</h1>
-  <h2 class="step">Choose your crop</h2>
-  <div id="crops" class="crops"></div>
+  <div class="upload"><div><b>Take a photo of one leaf</b>The app finds the crop and the disease, then tells you what to do and how to prevent it.</div><button class="pick">Take or choose a photo</button></div>
   <input type="file" id="file" accept="image/*" class="away" tabindex="-1" aria-label="Leaf photo">
   <div id="mine" class="split" hidden>
     <div id="frame">
@@ -38,6 +37,8 @@
     </div>
     <div id="leafout" aria-live="polite"></div>
   </div>
+  <h2 class="guide">Or look at the diseases of a crop</h2>
+  <div id="crops" class="crops"></div>
   <div id="book"></div>
 </section>
 

@@ -116,5 +116,30 @@
    "top1": 0.978,
    "top1_crop_known": 0.981
   }
+ },
+ "auto": {
+  "cut": 0.6,
+  "field": {
+   "photos": 236,
+   "named_by_itself": 0.839,
+   "crop_right_when_named": 0.96,
+   "disease_right": 0.788
+  },
+  "leaf": {
+   "photos": 300,
+   "named_by_itself": 0.803,
+   "crop_right_when_named": 0.954,
+   "disease_right": 0.81
+  },
+  "rice": {
+   "photos": 300,
+   "named_by_itself": 0.993,
+   "crop_right_when_named": 1.0,
+   "disease_right": 0.94
+  },
+  "unknown_crops": {
+   "photos": 900,
+   "wrongly_named": 0.164
+  }
  }
 }
