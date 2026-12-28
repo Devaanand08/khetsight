@@ -1,12 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { hectares, inside, water, softmax, index, UNITS } from '../web/js/calc.js';
+import { hectares, inside, water, softmax, square, expected } from '../web/js/calc.js';
 const near = (a, b, t) => assert.ok(Math.abs(a - b) <= t, `${a} is not near ${b}`);
 
 test('a 100 m square is one hectare', () => { const d = 100 / 111195, c = Math.cos(10.8 * Math.PI / 180); near(hectares([[10.8, 79], [10.8 + d, 79], [10.8 + d, 79 + d / c], [10.8, 79 + d / c]]), 1, .002); });
 test('point in polygon', () => { const p = [[0, 0], [4, 0], [4, 4], [0, 4]]; assert.ok(inside(1, 1, p)); assert.ok(!inside(5, 1, p)); });
-test('1 t/ha is 10 q/ha and 4.05 q/acre', () => { assert.equal(UNITS.qh[1], 10); near(UNITS.qa[1], 4.047, .001); });
+test('one tap makes a field of the right size', () => near(hectares(square([10.8, 79], 2)), 2, .01));
+test('expected harvest: 1 t/ha of wheat on 2.47 acres is 10 quintals, and rice is given as paddy', () => { const r = { l: 1, p: 1, h: 2 }; near(expected(r, 'Wheat', 2.47105).usual, 10, 1e-6); near(expected(r, 'Rice', 2.47105).usual, 15, 1e-6); });
 test('water: dry spell reaches the limit on the right day', () => {
   // limit = 100*0.6*0.5 = 30 mm; 5 mm a day; watered today
   const r = water({ et0: Array(12).fill(5), rain: Array(12).fill(0), today: 2, daysSince: 0, kc: 1, soil: 100 });
@@ -15,12 +16,11 @@ test('water: rain resets the store and missing values do not break it', () => {
   const r = water({ et0: [5, 5, null, 5], rain: [0, 0, 50, 0], today: 3, daysSince: 3, kc: 1, soil: 100 }); assert.equal(r.now, 5); assert.equal(r.when, null); });
 test('water: overdue field says now', () => assert.equal(water({ et0: Array(20).fill(6), rain: Array(20).fill(0), today: 12, daysSince: 12, kc: 1.1, soil: 70 }).when, 0));
 test('softmax only shares among allowed classes', () => { const p = softmax([1, 9, 1], [true, false, true]); near(p[0], .5, 1e-9); assert.equal(p[1], 0); });
-test('guide search finds the right crop first', () => { const d = JSON.parse(fs.readFileSync('web/data/guides.json')); const s = index(d);
-  for (const [q, t] of [['seed rate for wheat', 'Wheat'], ['maize fertilizer', 'Maize'], ['ragi sowing time', 'Ragi'], ['mango malformation symptoms', 'mango']]) assert.match(d[s(q)[0].i][0], new RegExp(t)); });
 test('yield files are complete and ordered', () => { const ix = JSON.parse(fs.readFileSync('web/data/yield/index.json')); let n = 0;
   for (const f of Object.values(ix)) for (const c of Object.values(JSON.parse(fs.readFileSync('web/data/yield/' + f)))) for (const s of Object.values(c)) for (const r of Object.values(s)) { n++; assert.ok(r.l > 0 && r.l <= r.p && r.p <= r.h); assert.equal(r.y.length, r.v.length); }
   assert.ok(n > 9000); });
 test('every class has advice, and only healthy ones have none', () => { for (const d of Object.values(JSON.parse(fs.readFileSync('web/data/diseases.json')))) assert.ok(d.healthy || (d.signs && d.now.length && d.later.length)); });
+test('every crop a farmer can pick has a picture for each class', () => { const D = Object.values(JSON.parse(fs.readFileSync('web/data/diseases.json'))), n = {}; D.forEach(d => (n[d.crop] = (n[d.crop] || 0) + 1)); for (const d of D) if (n[d.crop] > 1) assert.ok(fs.existsSync('web/img/' + d.img)); });
 import { indices, wetness, stress, median } from '../web/js/calc.js';
 test('satellite indices match hand sums', () => { const v = indices(.04, .08, .05, .45, .2); near(v.ndvi, .8, 1e-9); near(v.ndwi, -.698, .001); near(v.ndmi, .3846, .001); near(v.evi, 2.5 * .4 / (.45 + .3 - .3 + 1), 1e-9); });
 test('open water has positive NDWI', () => assert.ok(indices(.06, .07, .05, .02, .01).ndwi > 0));

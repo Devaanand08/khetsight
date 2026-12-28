@@ -1,4 +1,3 @@
-import { index, words } from './calc.js';
 import { initLeaf } from './leaf.js';
 import { initYield, redraw } from './yield.js';
 import { openField } from './field.js';
@@ -14,41 +13,21 @@ const h = {
 const started = {};
 const fail = (el, e) => { console.error(e); $(el).innerHTML = '<p class="err">This part could not load. Connect to the internet and reload the page.</p>'; };
 function route() {
-  const v = ['leaf', 'yield', 'field', 'guides', 'help'].includes(location.hash.slice(1)) ? location.hash.slice(1) : 'leaf';
+  const v = ['leaf', 'yield', 'field'].includes(location.hash.slice(1)) ? location.hash.slice(1) : 'leaf';
   document.querySelectorAll('.view').forEach(s => s.classList.toggle('on', s.id === v));
   document.querySelectorAll('nav a').forEach(a => (a.hash === '#' + v ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current')));
   scrollTo(0, 0);
   if (v === 'field') openField(h);
   if (v === 'yield') started.yield ? redraw() : (started.yield = initYield(h).catch(e => { started.yield = null; fail('yieldout', e); }));
-  if (v === 'guides') started.guides ??= guides().catch(e => { started.guides = null; fail('askout', e); });
-  if (v === 'help') started.help ??= help().catch(e => { started.help = null; fail('trust', e); });
 }
 
-async function guides() {
-  const docs = await h.json('data/guides.json'), search = index(docs);
-  $('suggest').innerHTML = ['Seed rate for wheat', 'Maize fertilizer', 'Ragi sowing time', 'Mango malformation symptoms'].map(q => `<button class="quiet">${q}</button>`).join('');
-  const go = q => {
-    q = q.trim(); if (!q) return; $('q').value = q; const r = search(q).slice(0, 4), want = new Set(words(q));
-    $('askout').innerHTML = r.length ? r.map(({ i }) => `<div class="res"><h3>${h.esc(docs[i][0])}</h3><p>${docs[i][1].split(/([A-Za-z]+)/).map(t => (words(t).some(w => want.has(w)) ? `<mark>${h.esc(t)}</mark>` : h.esc(t))).join('')}</p></div>`).join('') + '<p class="note">Passages are copied from scanned crop guides, so a few words may be garbled. Check seed, fertilizer and spray amounts with your local officer.</p>'
-      : '<p>Nothing in the guides matches. They cover rice, wheat, maize, millets, cotton, sugarcane, mango, guava, apple, flowers and a few more. Try the crop name with one topic.</p>';
-  };
-  $('ask').onsubmit = e => { e.preventDefault(); go($('q').value); };
-  $('suggest').onclick = e => e.target.tagName === 'BUTTON' && go(e.target.textContent);
-}
-
-async function help() {
-  $('links').innerHTML = [
-    ['PM-KISAN', 'https://pmkisan.gov.in', 'Income support for farmer families. Check your status here.'],
-    ['Crop insurance (PMFBY)', 'https://pmfby.gov.in', 'Insure a crop or report a loss.'],
-    ['Soil Health Card', 'https://soilhealth.dac.gov.in', 'Get your soil tested and see your results.'],
-    ['e-NAM', 'https://enam.gov.in', 'Market prices and online selling.'],
-    ['myScheme', 'https://www.myscheme.gov.in', 'Find other central and state schemes you may qualify for.'],
-    ['Find your Krishi Vigyan Kendra', 'https://kvk.icar.gov.in', 'Your district farm science centre.'],
-  ].map(([t, u, d]) => `<div><a href="${u}" target="_blank" rel="noopener">${t}</a><br>${d}</div>`).join('');
-  const [m, y] = await Promise.all([h.json('model/leaf.json'), h.json('data/yield_report.json')]), t = m.test, p = v => Math.round(v * 100) + '%';
-  $('trust').innerHTML = `<div class="figs"><div><b>${p(t.leaf.top1_crop_known)}</b><span>One leaf, in the field</span><small>Zoomed to one leaf, crop chosen</small></div><div><b>${p(t.field.top1_crop_known)}</b><span>Whole field photo</span><small>Not zoomed, crop chosen. ${p(t.field.top1)} without the crop</small></div><div><b>${p(t.rice.top1_crop_known)}</b><span>Rice leaves</span><small>Same photo collection it learned from; expect less in new fields</small></div><div><b>${Math.round(100 - y.test_2023_24.model.median_APE)}%</b><span>Yield, typical accuracy</span><small>Half of 2023-24 district forecasts missed by ${Math.round(y.test_2023_24.model.median_APE)}% or less</small></div></div>
-  <p>These were measured on photos and years the app had never seen. When it names a disease instead of saying "not sure", it is right about ${p(t.leaf.right_when_sure)} of the time on single leaves, so confirm before you spray. Satellite readings are measurements, but stress signs and watering advice are simple rules that have not been checked against sensors in the ground.</p><p>Your photos and field stay on your device. Your field's location is sent only to the weather, map and satellite services when you use the Field page.</p>`;
-}
+$('about').ontoggle = async () => {
+  if (!$('about').open || $('trust').innerHTML) return;
+  try {
+    const [m, y] = await Promise.all([h.json('model/leaf.json'), h.json('data/yield_report.json')]), t = m.test, p = v => Math.round(v * 100);
+    $('trust').innerHTML = `<ul><li><b>Leaf check:</b> right about ${p(t.leaf.top1_crop_known)} times in 100 on photos of single leaves taken in real fields, when the crop is chosen. For rice, ${p(t.rice.top1_crop_known)} in 100, on photos similar to the ones it learned from.</li><li><b>Harvest estimate:</b> half of the 2023-24 district figures were within ${Math.round(y.test_2023_24.model.median_APE)}% of the estimate. It is a district figure, not a promise for one field.</li><li><b>Field check:</b> the greenness, heat and water readings come from real satellites. The watering advice is calculated from weather and has not been checked with soil sensors.</li></ul><p>Your photos stay on your phone. Your field's location is sent only to the map, weather and satellite services.</p>`;
+  } catch (e) { fail('trust', e); }
+};
 
 addEventListener('hashchange', route); route();
 initLeaf(h).catch(e => fail('leafout', e));

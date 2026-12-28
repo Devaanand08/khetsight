@@ -2,22 +2,34 @@ import { softmax, shrink } from './calc.js';
 const $ = i => document.getElementById(i);
 let info, meta, session, data, bmp, view = { z: 1, x: .5, y: .5 }, turn = 0, timer;
 
+let crop = null, byCrop = {};
+const list = (a, e) => '<ul>' + a.map(t => `<li>${e(t)}</li>`).join('') + '</ul>';
+
 export async function initLeaf(h) {
   [info, meta] = await Promise.all([h.json('data/diseases.json'), h.json('model/leaf.json')]);
-  const crops = [...new Set(meta.classes.map(c => info[c].crop))].sort();
-  $('crop').innerHTML = '<option value="">Not sure</option>' + crops.map(c => `<option>${h.esc(c)}</option>`).join('');
-  $('crop').value = h.get('crop') || '';
-  $('crop').onchange = () => { h.set('crop', $('crop').value); if (data) show(h); };
+  for (const c of meta.classes) (byCrop[info[c].crop] ??= []).push(info[c]);
+  for (const k in byCrop) if (byCrop[k].length < 2) delete byCrop[k];        // nothing to compare for these
+  const order = ['Rice', 'Tomato', 'Potato', 'Maize', 'Capsicum', 'Grape', 'Apple'], names = Object.keys(byCrop).sort((a, b) => (order.indexOf(a) + 1 || 99) - (order.indexOf(b) + 1 || 99));
+  $('crops').innerHTML = names.map(c => `<button data-c="${h.esc(c)}" aria-pressed="false"><img src="img/${byCrop[c].find(d => d.healthy).img}" alt="">${h.esc(c)}</button>`).join('') + '<button data-c="" aria-pressed="false"><i>?</i>Not listed or not sure</button>';
+  $('crops').onclick = e => { const b = e.target.closest('button'); if (b) choose(b.dataset.c, h); };
+  $('leaf').addEventListener('click', e => { if (e.target.closest('.pick')) $('file').click(); });
   $('file').onchange = e => { const f = e.target.files[0]; e.target.value = ''; if (f) run(f, h); };
-  $('again').onclick = () => $('file').click();
   $('zoom').oninput = () => { view.z = +$('zoom').value; place(); later(h); };
   const cv = $('photo'); let from = null;
   cv.onpointerdown = e => { if (view.z > 1) { from = [e.clientX, e.clientY]; cv.setPointerCapture(e.pointerId); } };
   cv.onpointermove = e => { if (!from) return; const w = cv.clientWidth * view.z, t = cv.clientHeight * view.z; view.x -= (e.clientX - from[0]) / w; view.y -= (e.clientY - from[1]) / t; from = [e.clientX, e.clientY]; place(); };
   cv.onpointerup = cv.onpointercancel = () => { if (from) { from = null; later(h); } };
-  const s = $('shot');
-  s.ondragover = e => e.preventDefault();
-  s.ondrop = e => { e.preventDefault(); const f = e.dataTransfer.files[0]; if (f) run(f, h); };
+  const last = h.get('crop'); choose(byCrop[last] ? last : 'Rice', h);
+}
+
+function choose(c, h) {
+  crop = c; h.set('crop', c); const e = h.esc;
+  $('crops').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.c === c));
+  const d = [...(byCrop[c] || [])].sort((a, b) => !!b.healthy - !!a.healthy), low = c.toLowerCase();
+  $('book').innerHTML = `<div class="upload"><div><b>${c ? `Check my ${e(low)} leaf` : 'Check my leaf'}</b>Take one leaf, close up, in daylight.</div><button class="pick">Take or choose a photo</button></div>`
+    + (c ? `<h2>Healthy and sick ${e(low)} leaves</h2><p>Compare your leaf with these pictures.</p><div class="book">${d.map(t => `<article><img src="img/${t.img}" alt="${e(c)} leaf: ${e(t.name.toLowerCase())}" loading="lazy">${t.healthy ? '<h3 class="ok">Healthy</h3><p>Even green, with no spots, streaks or powder.</p>' : `<h3>${e(t.name)}</h3><p>${e(t.signs)}</p><details><summary>What to do</summary><b>Now</b>${list(t.now, e)}<b>Next season</b>${list(t.later, e)}</details>`}</article>`).join('')}</div>`
+      : '<p>The app knows diseases of the crops shown above. For any other crop, such as cotton, wheat or pulses, it cannot give a useful answer yet.</p>');
+  if (data) show(h);
 }
 
 async function load() {
@@ -42,7 +54,7 @@ async function run(file, h) {
   try { bmp = await createImageBitmap(file, { imageOrientation: 'from-image' }); }
   catch { $('leafout').innerHTML = '<p class="err">This file could not be opened as a photo. Try a JPG or PNG.</p>'; return; }
   const k = 640 / Math.max(bmp.width, bmp.height), cv = $('photo'); cv.width = Math.round(bmp.width * k); cv.height = Math.round(bmp.height * k);
-  view = { z: 1, x: .5, y: .5 }; $('zoom').value = 1; $('frame').hidden = false; $('shot').hidden = true; place(); data = null;
+  view = { z: 1, x: .5, y: .5 }; $('zoom').value = 1; $('mine').hidden = false; place(); data = null; $('mine').scrollIntoView({ block: 'start' });
   $('leafout').innerHTML = `<p class="busy">Checking the leaf. The first check downloads the model (about ${Math.round(meta.mb + 15)} MB); after that it works offline.</p>`;
   await check(h);
 }
@@ -72,20 +84,15 @@ function heat(k) {
 }
 
 function show(h) {
-  const crop = $('crop').value, allow = meta.classes.map(c => !crop || info[c].crop === crop), e = h.esc;
-  const p = softmax(data.logits, allow, meta.temperature), rank = p.map((v, i) => [v, i]).sort((a, b) => b[0] - a[0]).slice(0, 3).filter(r => r[0] > .02);
-  const [v, i] = rank[0], d = info[meta.classes[i]], sure = v >= meta.sure, only = allow.filter(Boolean).length === 1;
-  place();
-  if (sure && !d.healthy && !only) heat(i);
-  const list = a => '<ul>' + a.map(t => `<li>${e(t)}</li>`).join('') + '</ul>', pct = x => Math.round(x * 100);
-  let o;
-  if (only) o = `<div class="verdict unsure"><h2>Not enough examples</h2><p>The app has only seen healthy ${e(crop.toLowerCase())} leaves, so it cannot tell you about disease in this crop.</p></div>`;
-  else {
-    o = sure ? `<div class="verdict ${d.healthy ? '' : 'bad'}"><h2>${e(d.healthy ? 'Looks healthy' : d.name)}</h2><p>${e(d.crop)}${d.cause ? `. Cause: ${e(d.cause.toLowerCase())}` : ''}. ${pct(v)}% confident.</p></div>`
-      : `<div class="verdict unsure"><h2>Not sure</h2><p>${crop ? '' : 'Choose the crop above. '}Zoom in until one leaf fills the picture, or take another photo in daylight.</p></div>`;
-    o += '<div class="bars">' + rank.map(([q, j]) => { const t = info[meta.classes[j]]; return `<div><span>${e(t.crop)}: ${e(t.name.toLowerCase())}</span><span>${pct(q)}%</span><i style="--w:${q * 100}%"></i></div>`; }).join('') + '</div>';
-    if (sure && !d.healthy) o += `<p><b>Check for this:</b> ${e(d.signs)} The yellow glow marks what the app looked at.</p><h3>Do now</h3>${list(d.now)}<h3>Next season</h3>${list(d.later)}`;
-    o += `<p class="note">This is a first guess, not a laboratory test. Confirm with your Krishi Vigyan Kendra or call 1800 180 1551 before you spray.</p>`;
-  }
-  $('leafout').innerHTML = o; $('leafout').dataset.ms = data.ms;
+  const allow = meta.classes.map(c => (crop ? info[c].crop === crop : true)), e = h.esc;
+  const rank = softmax(data.logits, allow, meta.temperature).map((v, i) => [v, i]).sort((a, b) => b[0] - a[0]).slice(0, 3).filter(r => r[0] > .05);
+  const [v, i] = rank[0], d = info[meta.classes[i]], sure = v >= meta.sure, name = t => (crop ? '' : t.crop + ': ') + (t.healthy ? 'healthy' : t.name.toLowerCase()), n = q => Math.round(q * 100);
+  place(); if (sure && !d.healthy) heat(i);
+  const pic = t => (t.img ? `<img src="img/${t.img}" alt="Example of ${e(t.name.toLowerCase())}">` : '');
+  let o = sure ? `<div class="verdict ${d.healthy ? '' : 'bad'}"><h2>${d.healthy ? 'Your leaf looks healthy' : 'This looks like ' + e(d.name.replace(/^[A-Z](?=[a-z])/, x => x.toLowerCase()))}</h2><p>${crop ? '' : e(d.crop) + '. '}The app is ${n(v)}% sure.${d.urgent ? ' <b>Act quickly.</b>' : ''}</p></div>`
+    : `<div class="verdict unsure"><h2>Not sure yet</h2><p>${crop ? '' : 'Choose your crop above. '}Zoom in until one leaf fills the picture, or take another photo in daylight.</p></div>`;
+  if (sure && !d.healthy) o += `<div class="pair">${pic(d)}<div><b>Does your leaf look like this?</b><br>${e(d.signs)} The yellow glow on your photo shows where the app looked.</div></div><h3>What to do now</h3>${list(d.now, e)}<h3>Next season</h3>${list(d.later, e)}`;
+  const rest = sure ? rank.slice(1) : rank;
+  if (rest.length) o += `<h3>${sure ? 'It could also be' : 'It could be'}</h3>` + rest.map(([q, j]) => `<div class="pair">${pic(info[meta.classes[j]])}<div><b>${e(name(info[meta.classes[j]]).replace(/^./, x => x.toUpperCase()))}</b>, ${n(q)}%<br>${e(info[meta.classes[j]].signs || 'Even green, with no spots.')}</div></div>`).join('');
+  $('leafout').innerHTML = o + '<p class="note">This is a first guess. Before you spray, ask your agriculture officer or call the free Kisan Call Centre: <a href="tel:18001801551">1800 180 1551</a>.</p>'; $('leafout').dataset.ms = data.ms;
 }

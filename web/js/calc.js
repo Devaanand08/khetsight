@@ -1,6 +1,4 @@
 // Pure sums, kept apart from the page so they can be tested.
-export const UNITS = { th: ['tonnes per hectare', 1], qh: ['quintals per hectare', 10], qa: ['quintals per acre', 10 / 2.47105] };
-
 export function softmax(logits, allow, T = 1) {
   const v = logits.map((x, i) => (allow[i] ? x / T : -Infinity)), m = Math.max(...v);
   const e = v.map(x => Math.exp(x - m)), s = e.reduce((a, b) => a + b, 0);
@@ -38,22 +36,14 @@ export function water({ et0, rain, today, daysSince, kc, soil, root = 0.6 }) {
   return { limit, now, when, rainAhead: rain.slice(today + 1).reduce((a, b) => a + (b ?? 0), 0), needAhead: et0.slice(today + 1).reduce((a, b) => a + (b ?? 0) * kc, 0) };
 }
 
-const STOP = new Set('a an the of for to in on is are and or how what when which my i do does can should much many with at by from it be need'.split(' '));
-export const words = s => (s.toLowerCase().match(/[a-z]{2,}|\d+/g) || []).filter(w => !STOP.has(w)).map(w => (w.length > 4 ? w.replace(/(ing|es|s)$/, '') : w));
-// BM25 text search. docs: [[title, text], ...]
-export function index(docs) {
-  const tf = docs.map(([t, b]) => { const m = {}; for (const w of [...words(t), ...words(t), ...words(b)]) m[w] = (m[w] || 0) + 1; return m; });
-  const len = tf.map(m => Object.values(m).reduce((a, b) => a + b, 0)), avg = len.reduce((a, b) => a + b, 0) / len.length, df = {};
-  tf.forEach(m => Object.keys(m).forEach(w => (df[w] = (df[w] || 0) + 1)));
-  return q => {
-    const qs = [...new Set(words(q))], N = docs.length;
-    return docs.map((d, i) => {
-      let s = 0, hit = 0;
-      for (const w of qs) if (tf[i][w]) { hit++; s += Math.log(1 + (N - df[w] + .5) / (df[w] + .5)) * tf[i][w] * 2.2 / (tf[i][w] + 1.2 * (.25 + .75 * len[i] / avg)); }
-      return { i, s: s * hit / (qs.length || 1), hit };
-    }).filter(r => r.hit).sort((a, b) => b.s - a.s);
-  };
+// A square field of a given size around one tapped point.
+export function square([lat, lng], ha) {
+  const d = Math.sqrt(ha * 1e4) / 2 / 111195, e = d / Math.cos(lat * Math.PI / 180), r = v => +v.toFixed(6);
+  return [[r(lat + d), r(lng - e)], [r(lat + d), r(lng + e)], [r(lat - d), r(lng + e)], [r(lat - d), r(lng - e)]];
 }
+// Government rice figures count milled rice. A farmer harvests paddy, about 1.5 times as heavy.
+export const PADDY = 1.5;
+export const expected = (r, crop, acres) => { const k = acres / 2.47105 * 10 * (crop === 'Rice' ? PADDY : 1); return { low: r.l * k, usual: r.p * k, high: r.h * k }; };   // quintals
 
 export function median(a) { const s = Array.from(a).filter(x => x === x).sort((p, q) => p - q); return s.length ? s[s.length >> 1] : NaN; }
 // Standard satellite indices from surface reflectance (0 to 1): blue, green, red, near infrared, shortwave infrared.

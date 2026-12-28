@@ -9,11 +9,11 @@ const BLUE = [[150, 110, 70], [226, 208, 170], [190, 222, 226], [70, 150, 200], 
 const HEAT = [[40, 80, 160], [120, 180, 200], [250, 235, 160], [240, 140, 60], [165, 25, 30]];
 export const LAYERS = {
   ndvi: { name: 'Greenness', tech: 'NDVI', ramp: GREEN, lo: .1, hi: .85, ends: ['Bare', 'Dense'] },
-  evi: { name: 'Crop vigour', tech: 'EVI', ramp: GREEN, lo: .05, hi: .65, ends: ['Weak', 'Strong'] },
+  evi: { name: 'Crop strength', tech: 'EVI', ramp: GREEN, lo: .05, hi: .65, ends: ['Weak', 'Strong'] },
   ndwi: { name: 'Open water', tech: 'NDWI', ramp: BLUE, lo: -.7, hi: .3, ends: ['Dry land', 'Water'] },
   ndmi: { name: 'Leaf water', tech: 'NDMI', ramp: BLUE, lo: -.2, hi: .45, ends: ['Dry', 'Moist'] },
   temp: { name: 'Heat', tech: 'Landsat 8/9', ramp: HEAT, ends: ['Cooler', 'Hotter'] },
-  radar: { name: 'Radar', tech: 'Sentinel-1', ramp: BLUE, lo: -16, hi: -5, ends: ['Dry or smooth', 'Wet or leafy'] },
+  radar: { name: 'Ground wetness', tech: 'Sentinel-1', ramp: BLUE, lo: -16, hi: -5, ends: ['Dry or smooth', 'Wet or leafy'] },
 };
 const get = (o, k) => o.properties[k], date = f => get(f, 'datetime').slice(0, 10);
 const day = d => new Date(Date.now() - d * 864e5).toISOString().slice(0, 19) + 'Z';
@@ -83,7 +83,7 @@ let over = null;
 export const clearLayer = () => { if (over) over.remove(); over = null; };
 export async function scan({ poly, map, h, out, bar, alive }) {
   const lats = poly.map(p => p[0]), lons = poly.map(p => p[1]), bbox = [Math.min(...lons), Math.min(...lats), Math.max(...lons), Math.max(...lats)];
-  const st = { passes: [], area: {}, temp: null, radar: null, layer: 'ndvi', at: null, wait: new Set(['optical', 'heat', 'radar']), bad: new Set() };
+  const st = { passes: [], area: {}, temp: null, radar: null, layer: 'ndvi', at: null, wait: new Set(['optical', 'heat', 'radar']), bad: new Set(), open: false };
   const draw = () => alive() && show(st);
   const openArea = async p => { st.at = p.date; draw(); if (!st.area[p.date]) { const a = await optical(p.f, poly, PAD).catch(e => (console.warn(e), null)); if (a) st.area[p.date] = a; } draw(); };
   out.innerHTML = '<p class="busy">Looking for clear satellite passes over your field.</p>';
@@ -114,27 +114,27 @@ export async function scan({ poly, map, h, out, bar, alive }) {
   function show() {
     const p = st.passes[0], e = h.esc, l = LAYERS[st.layer], area = p && st.area[p.date], s = source();
     if (!p && !st.temp && !st.radar) { out.innerHTML = st.wait.size ? '<p class="busy">Looking for clear satellite passes over your field.</p>' : st.bad.size ? '<p class="err">Satellite images could not load. Check your connection and press the button again.</p>' : '<p class="verdict unsure">No clear satellite pass was found for this field in the last year.</p>'; return; }
-    const word = v => (v < .2 ? 'Bare soil or very little green' : v < .4 ? 'Thin green cover' : v < .6 ? 'Moderate green cover' : 'Dense green cover');
     const old = p && st.passes.find(q => (new Date(p.date) - new Date(q.date)) / 864e5 >= 12), around = area && Object.fromEntries(['ndvi', 'ndmi'].map(k => [k, median(area.L[k])]));
     const signs = p ? stress({ now: p.field, before: old?.field, around, heat: st.temp && st.temp.field - st.temp.around }) : [];
     let water = ''; if (area) { const w = area.L.ndwi, { W, H, mask } = area.g; let n = 0, all = 0, best = Infinity, cx = 0, cy = 0, m = 0; mask.forEach((v, i) => { if (v) { cx += i % W; cy += i / W | 0; m++; } }); cx /= m; cy /= m;
       for (let i = 0; i < w.length; i++) if (w[i] === w[i]) { all++; if (w[i] > 0) { n++; if (w[i + 1] > 0 && w[i - 1] > 0 && w[i + W] > 0 && w[i - W] > 0) best = Math.min(best, Math.hypot(i % W - cx, (i / W | 0) - cy)); } }
       water = best < Infinity ? `Nearest open water seen is about ${Math.round(best / 5) * 50} m away. Water covers ${(n / all * 100).toFixed(n / all < .1 ? 1 : 0)}% of the area shown.` : 'No open water was seen within about 1.5 km.'; }
-    const fig = [p && ['Greenness', p.field.ndvi.toFixed(2), `NDVI, ${say(p.date)}`], p && ['Crop vigour', p.field.evi.toFixed(2), `EVI, ${say(p.date)}`], p && ['Leaf water', p.field.ndmi.toFixed(2), `NDMI, ${say(p.date)}`], p && ['Open water', p.field.ndwi.toFixed(2), 'NDWI; above 0 means standing water'],
+    const fig = [p && ['Greenness', p.field.ndvi.toFixed(2), `NDVI, ${say(p.date)}`], p && ['Crop strength', p.field.evi.toFixed(2), `EVI, ${say(p.date)}`], p && ['Leaf water', p.field.ndmi.toFixed(2), `NDMI, ${say(p.date)}`], p && ['Open water', p.field.ndwi.toFixed(2), 'NDWI; above 0 means standing water'],
       st.temp && ['Surface heat', st.temp.field.toFixed(1) + '°C', `Landsat, ${say(st.temp.date)}, about 10:30 am`], st.radar?.pct != null && ['Surface wetness', Math.round(st.radar.pct) + '%', `Radar, ${say(st.radar.last.date)}. 0% is this field's driest in a year, 100% its wettest`]].filter(Boolean);
     const waiting = [...st.wait].map(k => ({ optical: 'crop images', heat: 'temperature', radar: 'radar' })[k]);
-    out.innerHTML = (p ? `<h2>${word(p.field.ndvi)}</h2><p>Last clear view ${agoText(p.date)}. ${old ? (Math.abs(p.field.ndvi - old.field.ndvi) < .05 ? `Little change since ${say(old.date)}.` : `${p.field.ndvi > old.field.ndvi ? 'Greener' : 'Less green'} than on ${say(old.date)}.`) : ''} ${water}</p>` : '<h2>No clear crop image</h2><p>Cloud hid the field on every recent pass. Radar and temperature are shown where available.</p>')
-      + (signs.length ? `<div class="verdict unsure"><h2>Signs of possible stress</h2><ul>${signs.map(t => `<li>${e(t)}</li>`).join('')}</ul></div>` : p ? '<div class="verdict"><h2>No stress signs seen</h2><p>This field looks like its surroundings and has not dropped.</p></div>' : '')
-      + `<div class="figs">${fig.map(([a, b, c]) => `<div><b>${b}</b><span>${a}</span><small>${e(c)}</small></div>`).join('')}</div>`
-      + (st.passes.length > 1 ? '<h3>The last 12 months</h3><svg class="line" role="img" aria-label="Greenness, vigour and open water over time"></svg>' : '')
+    const v = p?.field.ndvi, wk = p ? (() => { const f = [...p.L.ndvi].filter((x, i) => p.g.mask[i] && x === x); return f.filter(x => x < v - .15).length / f.length; })() : 0;
+    const title = !p ? 'Cloud is hiding your field' : v < .2 ? 'Mostly bare soil' : v < .4 ? 'The crop cover is thin' : v < .6 ? 'The crop is fairly green' : 'The crop is thick and green';
+    out.innerHTML = `<div class="verdict ${signs.length || !p ? 'unsure' : ''}"><h2>${title}</h2><p>${p ? `Seen from space ${agoText(p.date)}${ago(p.date) > 20 ? ', the last day without cloud' : ''}. ${signs.length ? '' : 'Nothing looks wrong compared with the land around it.'}` : 'There was no clear picture in the last year.'}</p>${signs.length ? `<ul>${signs.map(t => `<li>${e(t)}</li>`).join('')}</ul>` : ''}</div>`
+      + (wk > .08 ? `<p><b>About ${Math.round(wk * 100)}% of the field is weaker than the rest.</b> Walk to the brown squares on the map first.</p>` : '') + (water ? `<p>${water}</p>` : '')
       + (waiting.length ? `<p class="busy">Still reading: ${waiting.join(', ')}.</p>` : '') + (st.bad.size && !st.wait.size ? `<p class="note">Could not load: ${[...st.bad].map(k => ({ optical: 'crop images', heat: 'temperature', radar: 'radar' })[k]).join(', ')}.</p>` : '')
-      + '<p class="note">Stress signs are simple comparisons, not a diagnosis. Radar wetness is affected by leaves and does not suit flooded paddy.</p>';
-    bar.innerHTML = `<div class="tools">${Object.entries(LAYERS).filter(([k]) => (k === 'temp' ? st.temp : k === 'radar' ? st.radar?.L : p)).map(([k, v]) => `<button class="${k === st.layer ? '' : 'quiet'}" data-l="${k}">${v.name}</button>`).join('')}</div>`
+      + `<details ${st.open ? 'open' : ''}><summary>All the numbers</summary><div class="figs">${fig.map(([a, b, c]) => `<div><b>${b}</b><span>${a}</span><small>${e(c)}</small></div>`).join('')}</div>${st.passes.length > 1 ? '<h3>The last 12 months</h3><svg class="line" role="img" aria-label="Greenness, vigour and open water over time"></svg>' : ''}<p class="note">These are simple comparisons, not a diagnosis. Radar wetness is affected by leaves and does not suit flooded paddy.</p></details>`;
+    const det = out.querySelector('details'), ln = () => { const g = det.querySelector('.line'); if (det.open && g) line(g, st.passes); }; det.ontoggle = () => { st.open = det.open; ln(); };
+    bar.innerHTML = `<p class="note">Colours on the map show:</p><div class="tools">${Object.entries(LAYERS).filter(([k]) => (k === 'temp' ? st.temp : k === 'radar' ? st.radar?.L : p)).map(([k, v]) => `<button class="${k === st.layer ? '' : 'quiet'}" data-l="${k}">${v.name}</button>`).join('')}</div>`
       + `<div class="ramp" style="background:linear-gradient(90deg,${l.ramp.map(c => `rgb(${c})`)})"></div><div class="ends"><span>${l.ends[0]}</span><span>${l.tech}${s ? ', ' + say(s.date) : ''}</span><span>${l.ends[1]}</span></div>`
       + (st.passes.length > 1 ? `<label for="when">Compare dates</label><select id="when">${st.passes.map(q => `<option value="${q.date}" ${q.date === st.at ? 'selected' : ''}>${say(q.date)}</option>`).join('')}</select>` : '');
     bar.querySelectorAll('[data-l]').forEach(b => (b.onclick = () => { st.layer = b.dataset.l; show(); }));
     const sel = bar.querySelector('#when'); if (sel) sel.onchange = () => { if (['temp', 'radar'].includes(st.layer)) st.layer = 'ndvi'; openArea(st.passes.find(q => q.date === sel.value)); };
-    if (st.passes.length > 1) line(out.querySelector('.line'), st.passes); paint();
+    ln(); paint();
   }
 }
 function line(svg, passes) {

@@ -6,9 +6,15 @@ Satellite-based agricultural monitoring, leaf disease detection and yield foreca
 
 ![Leaf check and yield screens](docs/screens.png)
 
+## What a farmer can do
+
+- **Leaf:** pick a crop, compare with pictures of its healthy and diseased leaves, then check a photo.
+- **Yield:** enter acres and see the usual harvest in quintals and bags, then compare your own.
+- **Field:** find the village, tap the field, and see whether to water and which part looks weak.
+
 ## Satellite monitoring
 
-Draw a field and the app reads satellite data for it and the 1.5 km around it.
+Search for a village, tap the field once, and the app reads satellite data for it and the 1.5 km around it.
 
 | Layer | Source | What it shows |
 |---|---|---|
@@ -64,14 +70,14 @@ photo ──> ConvNeXt-Tiny (8-bit ONNX, in the browser) ──> disease, confid
 district + crop ──> forecasts made ahead of time by LightGBM ──> expected yield and range
 field outline ──> Sentinel-2, Landsat, Sentinel-1 ──> cloud check, six layers, stress signs
               └─> Open-Meteo weather ──> FAO-56 style water balance ──> when to water
-question ──> BM25 search over crop guides ──> matching passages
 ```
 
 | Choice | Why |
 |---|---|
 | Models run in the browser | Free to host, works offline, photos never leave the phone |
 | Yield forecasts computed ahead of time | Inputs change once a year, so a live server adds cost and nothing else |
-| Search, not a chatbot | A chatbot needs a secret key and can invent spray doses |
+| Plain words first, numbers behind a tap | A farmer needs "water in 4 days", not an index value |
+| Rice shown as paddy (milled x 1.5) | Government figures count milled rice, but farmers weigh paddy |
 | Duplicate photos grouped before splitting | Stops the same photo appearing in train and test |
 
 ## Run it
@@ -103,6 +109,7 @@ cd earth_engine && SERVICE_ACCOUNT_JSON="$(cat key.json)" uvicorn main:app
 
 - Disease photos cover mostly apple, maize, grape, potato, tomato, capsicum and rice. Cotton, wheat, millets and pulses are not covered.
 - The rice test photos come from the same collection as the training photos, so expect less in new fields.
+- The picker shows the 10 crops with both healthy and diseased examples; the other classes are only used when the crop is not chosen.
 - It does not detect that a photo is not a leaf; it can only say "not sure".
 - Yield is a district average from records up to 2019, not a measurement of one field.
 - Stress signs and radar wetness are indicators, not measurements of disease or soil moisture.
@@ -110,5 +117,7 @@ cd earth_engine && SERVICE_ACCOUNT_JSON="$(cat key.json)" uvicorn main:app
 - Disease advice was written from general agronomy knowledge and needs review by an agronomist.
 
 ## Data
+
+Example leaf pictures in `web/img` come from PlantVillage and the rice leaf set below. Village search uses Esri and Open-Meteo.
 
 PlantVillage (spMohanty/PlantVillage-Dataset), PlantDoc and its leaf boxes (CC BY 4.0), rice leaf set (CC BY 4.0, ai-agriculture-circuits-and-systems), Indian district crop statistics 1997-2020 (Kaggle copy of government data), UPAg 2023-24, Sentinel-1 and Sentinel-2 (Copernicus), Landsat (USGS), via Earth Search and Microsoft Planetary Computer, Open-Meteo, Esri imagery. Check each source's terms before any commercial use, Esri and Open-Meteo in particular.
