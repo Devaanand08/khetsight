@@ -1,9 +1,9 @@
 import { softmax, shrink, nameCrop } from './calc.js';
-import { T, lang } from './lang.js';
+import { T, lang, quiet } from './lang.js';
 const $ = i => document.getElementById(i);
 let info, meta, session, data, bmp, view = { z: 1, x: .5, y: .5 }, turn = 0, timer;
 
-let fix = null, byCrop = {}, names;            // fix: the crop the farmer picked for this photo, if any
+let fix = null, force = false, byCrop = {}, names;   // fix: the crop the farmer picked for this photo. force: they say it is a leaf
 const list = (a, e) => '<ul>' + a.map(t => `<li>${e(T(t))}</li>`).join('') + '</ul>';
 const advice = (t, e) => `<h3>${T('What to do now')}</h3>${list(t.now, e)}<h3>${T('How to prevent it')}</h3>${list(t.later, e)}`;
 const more = (t, e) => (t.healthy ? '' : `<details><summary>${T('What to do and how to prevent it')}</summary>${advice(t, e)}</details>`);
@@ -17,7 +17,8 @@ export async function initLeaf(h) {
   $('crops').innerHTML = names.map(c => button(c, h.esc)).join('');
   $('crops').onclick = e => { const b = e.target.closest('button'); if (b) browse(b.dataset.c, h); };
   $('leaf').addEventListener('click', e => { if (e.target.closest('.pick')) $('file').click(); });
-  $('leafout').onclick = e => { const b = e.target.closest('[data-c]'); if (b) pick(b.dataset.c, h); };
+  $('leafout').onclick = e => { const b = e.target.closest('[data-c]'); if (b) pick(b.dataset.c, h); if (e.target.closest('[data-force]')) { force = true; show(h); } };
+  $('reset').onclick = reset;
   $('leafout').onchange = e => { if (e.target.id === 'other' && e.target.value) pick(e.target.value, h); };
   $('file').onchange = e => { const f = e.target.files[0]; e.target.value = ''; if (f) run(f, h); };
   $('zoom').oninput = () => { view.z = +$('zoom').value; place(); later(h); };
@@ -56,11 +57,15 @@ function place() {
   const e = .5 / view.z; view.x = Math.min(1 - e, Math.max(e, view.x)); view.y = Math.min(1 - e, Math.max(e, view.y));
   const cv = $('photo'), g = cv.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(bmp, ...part(), 0, 0, cv.width, cv.height); cv.classList.toggle('pan', view.z > 1);
 }
+function reset() {                               // take the photo out again and go back to the start
+  turn++; clearTimeout(timer); quiet(); bmp?.close(); bmp = data = fix = seen.id = null; force = false; $('leafout').innerHTML = ''; $('photo').width = $('photo').width; $('mine').hidden = true;
+  scrollTo(0, 0); document.querySelector('.hero .pick').focus({ preventScroll: true });
+}
 async function run(file, h) {
   try { bmp = await createImageBitmap(file, { imageOrientation: 'from-image' }); }
   catch { $('leafout').innerHTML = `<p class="err">${T('This file could not be opened as a photo. Try a JPG or PNG.')}</p>`; return; }
   const k = 640 / Math.max(bmp.width, bmp.height), cv = $('photo'); cv.width = Math.round(bmp.width * k); cv.height = Math.round(bmp.height * k);
-  view = { z: 1, x: .5, y: .5 }; $('zoom').value = 1; $('mine').hidden = false; place(); data = null; fix = null; $('mine').scrollIntoView({ block: 'start' });
+  view = { z: 1, x: .5, y: .5 }; $('zoom').value = 1; $('mine').hidden = false; place(); data = null; fix = null; force = false; seen.id = null; $('mine').scrollIntoView({ block: 'start' });
   $('leafout').innerHTML = `<p class="busy">${T('Checking the leaf. The first check downloads about {0} MB; after that it works without internet.', Math.round(meta.mb + 15))}</p>`;
   await check(h);
 }
@@ -77,7 +82,7 @@ async function check(h) {
     }
     const t = performance.now(), r = await s.run({ image: new ort.Tensor('float32', x, [2, 3, S, S]) }), K = meta.classes.length, L = r.logits.data;
     if (me !== turn) return;
-    h.keep?.(); data = { ms: Math.round(performance.now() - t), logits: Array.from({ length: K }, (_, i) => (L[i] + L[K + i]) / 2), cam: r.cam.data, side: r.cam.dims[2] };
+    h.keep?.(); data = { ms: Math.round(performance.now() - t), logits: Array.from({ length: K }, (_, i) => (L[i] + L[K + i]) / 2), cam: r.cam.data, side: r.cam.dims[2], gate: [0, 1].map(i => (r.gate.data[i] + r.gate.data[2 + i]) / 2) };
     show(h);
   } catch (e) { console.error(e); if (me === turn) $('leafout').innerHTML = `<p class="err">${T('The check could not run. If this is your first time, connect to the internet once, then try again.')}</p>`; }
 }
@@ -93,18 +98,22 @@ const CALL = '<a href="tel:18001801551">1800 180 1551</a>';
 export const seen = {};                          // the last result, so the Ask page can talk about it
 function show(h) {
   const e = h.esc, n = q => Math.round(q * 100), P = c => softmax(data.logits, meta.classes.map(k => !c || info[k].crop === c), meta.temperature);
-  const guess = nameCrop(P(), meta.classes.map(k => info[k].crop)), auto = guess[0][1] >= meta.auto.cut, crop = fix || (auto ? guess[0][0] : null), out = $('leafout'); out.dataset.ms = data.ms; out.dataset.crop = crop || ''; place(); seen.id = null;
+  const guess = nameCrop(P(), meta.classes.map(k => info[k].crop)), strange = data.gate[1] <= meta.gate.known, odd = data.gate[0] <= meta.gate.leaf, auto = !strange && !odd && guess[0][1] >= meta.auto.cut, crop = fix || (auto ? guess[0][0] : null), out = $('leafout'); out.dataset.ms = data.ms; out.dataset.crop = crop || ''; place(); seen.id = null;
   const others = `<label for="other">${T('Another crop')}</label><select id="other"><option value="">${T('Choose')}</option>${names.map(c => `<option value="${e(c)}">${e(T(c))}</option>`).join('')}<option value="none">${T('My crop is not in this list')}</option></select>`;
+  if (odd && !force) {                           // not a leaf at all: no crop, no disease, no percentages
+    out.innerHTML = `<div class="verdict unsure"><h2>${T('This does not look like a crop leaf')}</h2><p>${T('Take a photo of one leaf, close up, in daylight. The leaf should fill the picture.')}</p></div><button class="quiet" data-force>${T('It is a crop leaf. Check it anyway')}</button>`; return;
+  }
   if (!crop) {
-    out.innerHTML = `<div class="verdict unsure"><h2>${T('Which crop is this?')}</h2><p>${T('The app is not sure from this photo. Tap your crop to see the result.')}</p></div><div class="crops">${guess.slice(0, 3).map(g => button(g[0], e)).join('')}</div>${others}<p class="note">${T('A closer photo of one leaf in daylight also helps.')}</p>`; return;
+    out.innerHTML = `<div class="verdict unsure"><h2>${T(strange ? 'The app may not know this plant' : 'Which crop is this?')}</h2><p>${T(strange ? 'If it is one of these crops, tap it. If not, choose "My crop is not in this list".' : 'The app is not sure from this photo. Tap your crop to see the result.')}</p></div><div class="crops">${guess.slice(0, 3).map(g => button(g[0], e)).join('')}</div>${others}<p class="note">${T('A closer photo of one leaf in daylight also helps.')}</p>`; return;
   }
   const wrong = `<details><summary>${crop === 'none' ? T('Change the crop') : T('Not {0}? Change the crop', e(low(crop)))}</summary>${others}</details>`;
   if (!byCrop[crop]) {
     out.innerHTML = `<div class="verdict unsure"><h2>${crop === 'none' ? T('The app cannot check this crop yet') : T('The app cannot check {0} leaves yet', e(low(crop)))}</h2><p>${T('It has not learned enough to tell a healthy leaf from a sick one. It can check: {0}.', names.map(low).join(', '))}</p></div>${wrong}<p class="note">${T('For help with any crop, call the free Kisan Call Centre: {0}.', CALL)}</p>`; return;
   }
-  const rank = P(crop).map((v, i) => [v, i]).sort((a, b) => b[0] - a[0]).slice(0, 3).filter(r => r[0] > .05), [v, i] = rank[0], d = info[meta.classes[i]], sure = v >= meta.sure;
+  const rank = P(crop).map((v, i) => [v, i]).sort((a, b) => b[0] - a[0]).slice(0, 3).filter(r => r[0] > .05), [v, i] = rank[0], d = info[meta.classes[i]], sure = v >= meta.sure && !odd;
   seen.id = sure ? meta.classes[i] : null; if (sure && !d.healthy) heat(i);
   let o = `<p class="found">${fix ? T('Your crop: {0}', `<b>${e(T(crop))}</b>`) : T('Crop found from the photo: {0}', `<b>${e(T(crop))}</b>`)}</p>` + wrong
+    + (strange || odd ? `<p class="err">${T('This photo does not look much like the {0} leaves the app has learned, so the result may be wrong.', e(low(crop)))}</p>` : '')
     + (sure ? `<div class="verdict ${d.healthy ? '' : 'bad'}"><h2>${d.healthy ? T('Your leaf looks healthy') : T('This looks like {0}', e(low(d.name)))}</h2><p>${fix ? T('The app is {0}% sure.', n(v)) : T('If this is {0}, the app is {1}% sure.', e(low(crop)), n(v))}${d.urgent ? ` <b>${T('Act quickly.')}</b>` : ''}</p></div>`
       : `<div class="verdict unsure"><h2>${T('Not sure which disease')}</h2><p>${T('Compare your leaf with the pictures below. Zooming in until one leaf fills the picture can help.')}</p></div>`);
   if (crop === 'Capsicum') o += `<p class="note">${T('Chilli leaves look very similar. The app has not learned chilli, so do not rely on this for chilli.')}</p>`;

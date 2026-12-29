@@ -7,3 +7,4 @@ timm
 opencv-python-headless
 onnx
 onnxruntime
+scikit-learn

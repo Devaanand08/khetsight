@@ -47,7 +47,8 @@
  ],
  "parts": [
   "leaf.onnx.0",
-  "leaf.onnx.1"
+  "leaf.onnx.1",
+  "leaf.gate1.onnx"
  ],
  "size": 256,
  "temperature": 1.25,
@@ -121,25 +122,44 @@
   "cut": 0.6,
   "field": {
    "photos": 236,
-   "named_by_itself": 0.839,
-   "crop_right_when_named": 0.96,
-   "disease_right": 0.788
+   "refused_as_not_a_leaf": 0.03,
+   "named_by_itself": 0.763,
+   "crop_right_when_named": 0.967,
+   "disease_right": 0.792
   },
   "leaf": {
    "photos": 300,
-   "named_by_itself": 0.803,
-   "crop_right_when_named": 0.954,
-   "disease_right": 0.81
+   "refused_as_not_a_leaf": 0.007,
+   "named_by_itself": 0.757,
+   "crop_right_when_named": 0.947,
+   "disease_right": 0.797
   },
   "rice": {
-   "photos": 300,
-   "named_by_itself": 0.993,
+   "photos": 250,
+   "refused_as_not_a_leaf": 0.008,
+   "named_by_itself": 0.984,
    "crop_right_when_named": 1.0,
-   "disease_right": 0.94
+   "disease_right": 0.944
   },
   "unknown_crops": {
    "photos": 900,
-   "wrongly_named": 0.164
+   "wrongly_named": 0.097,
+   "by_plant": {
+    "bean": 0.073,
+    "blackgram": 0.033,
+    "chilli": 0.4,
+    "java": 0.013,
+    "papaya": 0.027,
+    "tea": 0.033
+   }
+  },
+  "not_a_leaf": {
+   "photos": 850,
+   "refused": 0.987
   }
+ },
+ "gate": {
+  "leaf": 0.7284,
+  "known": 0.2802
  }
 }

@@ -1,6 +1,6 @@
 // Pages and data: newest copy when online, saved copy when offline. Large files that never change: saved copy first.
-const V = 'khetsight-4';
-const SHELL = ['./', 'style.css', 'manifest.webmanifest', 'js/app.js', 'js/calc.js', 'js/leaf.js', 'js/yield.js', 'js/field.js', 'js/satellite.js', 'js/ask.js', 'js/know.js', 'js/lang.js', 'js/config.js', 'data/words.json', 'img/hero.jpg', 'vendor/anek-tamil-tamil-wght-normal.woff2', 'vendor/anek-devanagari-devanagari-wght-normal.woff2', 'data/diseases.json', 'data/yield/index.json', 'data/yield_report.json', 'model/leaf.json',
+const V = 'khetsight-5';
+const SHELL = ['./', 'style.css', 'manifest.webmanifest', 'js/app.js', 'js/calc.js', 'js/leaf.js', 'js/yield.js', 'js/field.js', 'js/satellite.js', 'js/ask.js', 'js/know.js', 'js/lang.js', 'js/config.js', 'data/words.json', 'img/hero.jpg', 'vendor/anek-tamil-tamil-wght-normal.woff2', 'vendor/anek-devanagari-devanagari-wght-normal.woff2', 'data/diseases.json', 'data/yield/index.json', 'data/yield_report.json', 'model/leaf.json', 'model/leaf.gate1.onnx',
   'vendor/leaflet.js', 'vendor/leaflet.css', 'vendor/proj4.js', 'vendor/geotiff.js', 'vendor/anek-latin-latin-wght-normal.woff2', 'icons/mark.png', 'icons/icon-192.png'];
 addEventListener('install', e => e.waitUntil(caches.open(V).then(c => c.addAll(SHELL.map(u => new Request(u, { cache: 'reload' })))).then(() => skipWaiting())));
 // Keep the big leaf model from the older copy, so an update does not download it again.

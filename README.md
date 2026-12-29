@@ -49,17 +49,19 @@ All numbers are on photos and years the models never trained on. The scripts in 
 - Running the same 236 photos through the real app in Chromium gave 82.6%.
 - The lab-only model scores 98% on lab photos and 40% in the field. That gap is why lab accuracy alone means little.
 
-### Naming the crop from the photo
+### Is it a crop leaf, and which crop?
 
-The app adds up the disease scores of each crop. It names the crop only above a cut-off chosen on validation photos and on photos of crops it never learned. Below it, the farmer picks.
+Before naming anything, the app asks two questions about the photo: is it a leaf at all, and is it a plant the app has learned? Both are small linear checks on the leaf model's own features, added as a 6 KB file (`ml/train_gate.py`). Then it adds up the disease scores of each crop and names the crop only when it is sure enough. Otherwise the farmer taps the crop.
 
-| Held-out photos | Named by itself | Right when named | Disease right, farmer picks when asked |
-|---|---|---|---|
-| Whole field photos (236) | 84% | 96% | 79% |
-| Single leaves (300) | 80% | 95% | 81% |
-| Rice (300) | 99% | 100% | 94% |
+| Held-out photos | Refused by mistake | Named by itself | Right when named | Disease right, farmer picks when asked |
+|---|---|---|---|---|
+| Whole field photos (236) | 3% | 76% | 97% | 79% |
+| Single leaves (300) | 1% | 76% | 95% | 80% |
+| Rice (250) | 1% | 98% | 100% | 94% |
 
-On 900 photos of six crops it never learned (bean, tea, java plum, chilli, papaya, black gram), it wrongly named a known crop 16% of the time. Those photos helped choose the cut-off, so expect a little worse. Chilli is the main mistake: it looks like capsicum. Reproduce with `ml/test_crop.py`.
+- **Everyday photos** (850 that the check never saw: places, objects, people, clothes): 99% refused. Most of the rest show plants.
+- **Leaves of plants it never learned** (900 photos): wrongly named as a known crop 10% of the time. Each plant was scored by a check trained without it. By plant: bean 7%, black gram 3%, chilli 40%, java plum 1%, papaya 3%, tea 3%. Chilli is the main mistake: it looks like capsicum.
+- No garden or forest tree set was available for testing, so results on those leaves are not measured.
 
 ### Crop yield (24 crops, 10,259 district forecasts)
 
@@ -110,7 +112,7 @@ python ml/prepare_images.py data prepared && python ml/get_backbone.py convnext_
 python ml/train_disease.py prepared convnext_tiny.pt convnext_tiny model.pt 60000
 python ml/train_disease.py prepared convnext_tiny.pt convnext_tiny lab.pt 18000 lab
 python ml/export_disease.py prepared model.pt web/model lab.pt
-python ml/test_crop.py prepared web/model data/unk     # cut-off for naming the crop; needs opencv
+python ml/train_gate.py prepared web/model data/unk data/photos gate.npz     # leaf check; needs opencv
 python ml/export_yield.py data ml/upag_2023_24.csv web/data
 ```
 
@@ -129,7 +131,7 @@ cd earth_engine && SERVICE_ACCOUNT_JSON="$(cat key.json)" uvicorn main:app
 - Disease photos cover mostly apple, maize, grape, potato, tomato, capsicum and rice. Cotton, wheat, millets and pulses are not covered.
 - The rice test photos come from the same collection as the training photos, so expect less in new fields.
 - It checks the 10 crops with both healthy and diseased examples. For the other five it says it cannot check them.
-- A photo of an unknown crop, or of something that is not a leaf, can still get a wrong answer. The crop name is always shown so the farmer can correct it.
+- A leaf of a plant the app does not know can still get a wrong answer. The crop name is always shown so the farmer can correct it.
 - Yield is a district average from records up to 2019, not a measurement of one field.
 - Stress signs and radar wetness are indicators, not measurements of disease or soil moisture.
 - Watering advice has not been checked against soil sensors and does not suit flooded paddy.

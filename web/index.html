@@ -40,7 +40,7 @@ let t; try { t = JSON.parse(localStorage.getItem('khetsight.theme')); } catch {}
       <canvas id="photo" width="448" height="448"></canvas>
       <label for="zoom">Zoom in until one leaf fills the picture, then drag it into place</label>
       <input type="range" id="zoom" min="1" max="5" step="0.05" value="1">
-      <button class="quiet pick">Choose another photo</button>
+      <div class="tools"><button class="quiet pick">Choose another photo</button><button id="reset" class="quiet">Remove photo</button></div>
     </div>
     <div id="leafout" aria-live="polite" data-read></div>
   </div>
